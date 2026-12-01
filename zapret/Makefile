@@ -71,10 +71,6 @@ $(ZAPRET_DIR)/ipset/zapret-hosts-user.txt
 $(ZAPRET_DIR)/ipset/zapret-hosts-user-exclude.txt
 $(ZAPRET_DIR)/ipset/zapret-ip-exclude.txt
 $(ZAPRET_DIR)/ipset/zapret-hosts-auto.txt
-$(ZAPRET_DIR)/ipset/cust1.txt
-$(ZAPRET_DIR)/ipset/cust2.txt
-$(ZAPRET_DIR)/ipset/cust3.txt
-$(ZAPRET_DIR)/ipset/cust4.txt
 $(ZAPRET_DIR)/init.d/openwrt/custom.d/10-script.sh
 $(ZAPRET_DIR)/init.d/openwrt/custom.d/20-script.sh
 $(ZAPRET_DIR)/init.d/openwrt/custom.d/50-script.sh
@@ -229,6 +225,15 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 			fi
 		fi
 	fi
+	# cust1-4.txt are no longer shipped (custom lists are made in LuCI now); an upgrade may
+	# delete them, so keep the ones that hold entries and let postinst put them back
+	rm -rf /tmp/$(PKG_NAME)-cust-keep
+	for n in 1 2 3 4; do
+		if [ -s "$${ZAPRET_DIR}/ipset/cust$${n}.txt" ]; then
+			mkdir -p /tmp/$(PKG_NAME)-cust-keep
+			cp -p "$${ZAPRET_DIR}/ipset/cust$${n}.txt" /tmp/$(PKG_NAME)-cust-keep/
+		fi
+	done
 fi
 exit 0
 endef
@@ -248,6 +253,18 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 	chmod 644 $${ZAPRET_DIR}/ipset_def/*.txt >/dev/null 2>&1
 	chmod 644 $${ZAPRET_DIR}/init.d/openwrt/custom.d/*.sh >/dev/null 2>&1
 	chmod 644 $${ZAPRET_DIR}/config* >/dev/null 2>&1
+	# cust1-4.txt: restore the ones preinst saved, remove empty ones the strategy does not use
+	for n in 1 2 3 4; do
+		f="$${ZAPRET_DIR}/ipset/cust$${n}.txt"
+		k="/tmp/$(PKG_NAME)-cust-keep/cust$${n}.txt"
+		if [ -s "$${k}" ] && [ ! -s "$${f}" ]; then
+			cp -p "$${k}" "$${f}"
+		fi
+		if [ -f "$${f}" ] && [ ! -s "$${f}" ] && ! grep -qs "$${f}" "$${ZAPRET_CFG}"; then
+			rm -f "$${f}"
+		fi
+	done
+	rm -rf /tmp/$(PKG_NAME)-cust-keep
 	# cleanup custom.d directory
 	rm -f $${ZAPRET_DIR}/init.d/openwrt/custom.d/*-opkg*
 	rm -f $${ZAPRET_DIR}/init.d/openwrt/custom.d/*.opkg*

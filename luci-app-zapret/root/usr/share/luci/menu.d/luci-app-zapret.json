@@ -18,11 +18,20 @@
 	},
 
 	"admin/services/zapret/service": {
-		"title": "Service",
+		"title": "Overview",
 		"order": 10,
 		"action": {
 			"type": "view",
 			"path": "zapret/service"
+		}
+	},
+
+	"admin/services/zapret/strategy": {
+		"title": "Strategy",
+		"order": 15,
+		"action": {
+			"type": "view",
+			"path": "zapret/strategy"
 		}
 	},
 

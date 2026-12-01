@@ -27,15 +27,15 @@ return view.extend({
             if (uci_cfg !== null && typeof(uci_cfg) === 'object') {
                 let flag = uci_cfg.DAEMON_LOG_ENABLE;
                 if (flag != '1') {
-                    reason = ' (Reason: option DAEMON_LOG_ENABLE = ' + flag + ')';
+                    reason = ' ' + _('Logging is turned off: enable "Write daemon logs" in Settings → General, then restart the service.');
                 }
             }
-            if (typeof(log_data.stdout) !== 'string') {
-                return 'Log files not found.' + reason;
+            if (typeof(log_data.stdout) !== 'string' || log_data.stdout.trim() === '') {
+                return _('No log files found.') + reason;
             }
             var log_list = log_data.stdout.trim().split('\n');
             if (log_list.length <= 0) {
-                return 'Log files not found!' + reason;
+                return _('No log files found.') + reason;
             }
             for (let i = 0; i < log_list.length; i++) {
                 let logfn = log_list[i].trim();
@@ -128,8 +128,13 @@ return view.extend({
     render: function(logdata)
     {
         if (typeof(logdata) === 'string') {
+            let url = L.url('admin', 'services', tools.appName, 'settings');
             return E('div', {}, [
-                E('p', {'class': 'cbi-title-field'}, [ logdata ]),
+                E('h2', {}, tools.AppName + ' - ' + _('Log Viewer')),
+                E('div', { 'class': 'zp-note' }, [
+                    logdata, ' ',
+                    E('a', { 'href': url }, _('Open settings')),
+                ]),
             ]);
         }
         if (!logdata || !Array.isArray(logdata)) {
@@ -137,7 +142,8 @@ return view.extend({
             return;
         }
         var h2 = E('div', {'class' : 'cbi-title-section'}, [
-            E('h2', {'class': 'cbi-title-field'}, [ ]),
+            E('h2', {'class': 'cbi-title-field'}, [ tools.AppName + ' - ' + _('Log Viewer') ]),
+            E('div', {'class': 'cbi-section-descr'}, _('Logs refresh every second. They live in RAM and are cleared on reboot.')),
         ]);
 
         var tabs = E('div', {}, E('div'));
@@ -184,16 +190,18 @@ return view.extend({
             
             let tab = E('div', { 'data-tab': tabname, 'data-tab-title': tabNameText }, [
                 E('div', { 'id': 'content_dmnlog_' + log_num }, [
-                    E('div', {'style': 'margin-bottom: 20px; '}, [ scrollDownButton ]),
+                    E('div', { 'class': 'zp-path' }, log_name),
+                    E('div', { 'class': 'zp-log-toolbar' }, [ scrollDownButton ]),
                     E('textarea', {
                         'id': log_id,
                         'name': log_name,
-                        'style': 'font-size:12px; width: 100%; max-height: 50vh;',
+                        'class': 'zp-log',
+                        'style': 'max-height: 60vh;',
                         'readonly': 'readonly',
                         'wrap': 'off',
                         'rows': logdata[log_num].rows,
                     }, [ log_text ]),
-                    E('div', {'style': 'margin-top: 20px'}, [ scrollUpButton ]),
+                    E('div', { 'class': 'zp-log-toolbar' }, [ scrollUpButton ]),
                 ]),
             ]);
             

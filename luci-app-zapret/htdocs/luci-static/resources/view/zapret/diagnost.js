@@ -38,9 +38,8 @@ return baseclass.extend({
         this.appendLog('Original sources: https://github.com/hyperion-cs/dpi-checkers');
         this.appendLog('WEB-version: https://hyperion-cs.github.io/dpi-checkers/ru/tcp-16-20/');
         let cmd = [ fn_dwc_sh ];
-        let resolve_dns = document.getElementById('cfg_resolve_dns');
-        let dns_ip = resolve_dns.options[resolve_dns.selectedIndex].text;
-        if (dns_ip && dns_ip != 'default') {
+        let dns_ip = document.getElementById('cfg_resolve_dns').value;
+        if (dns_ip) {
             cmd.push(...[ '-d', dns_ip.trim() ]);
         }
         //cmd.push('-R');  // show recommendations
@@ -59,9 +58,8 @@ return baseclass.extend({
         this.setBtnMode(0, 0, 0);
         this.appendLog('Sites check...');
         let cmd = [ fn_dwc_sh ];
-        let resolve_dns = document.getElementById('cfg_resolve_dns');
-        let dns_ip = resolve_dns.options[resolve_dns.selectedIndex].text;
-        if (dns_ip && dns_ip != 'default') {
+        let dns_ip = document.getElementById('cfg_resolve_dns').value;
+        if (dns_ip) {
             cmd.push(...[ '-d', dns_ip.trim() ]);
         }
         cmd.push('-s');  // mode: check sites
@@ -98,44 +96,48 @@ return baseclass.extend({
         this.pkg_arch = pkg_arch;
 
         let DNS_LIST = [
-            '8.8.8.8',          // Google
-            '8.8.4.4',          // Google
-            '1.1.1.1',          // Cloudflare
-            '1.0.0.1',          // Cloudflare
-            '9.9.9.9',          // Quad9
-            '149.112.112.112',  // Quad9
-            '208.67.222.222',   // OpenDNS
-            '208.67.220.220',   // OpenDNS
-            '8.26.56.26',       // Comodo
-            '8.20.247.20',      // Comodo
-            '64.6.64.6',        // Verisign
-            '64.6.65.6',        // Verisign
+            [ '8.8.8.8',         'Google' ],
+            [ '8.8.4.4',         'Google' ],
+            [ '1.1.1.1',         'Cloudflare' ],
+            [ '1.0.0.1',         'Cloudflare' ],
+            [ '9.9.9.9',         'Quad9' ],
+            [ '149.112.112.112', 'Quad9' ],
+            [ '208.67.222.222',  'OpenDNS' ],
+            [ '208.67.220.220',  'OpenDNS' ],
+            [ '8.26.56.26',      'Comodo' ],
+            [ '8.20.247.20',     'Comodo' ],
+            [ '64.6.64.6',       'Verisign' ],
+            [ '64.6.65.6',       'Verisign' ],
         ];
         let dns_list = [ ];
-        dns_list.push( E('option', { value: 'dns_default' }, [ 'default' ] ) );
-        for (let id = 0; id < DNS_LIST.length; id++) {
-            let dns_ipaddr = '' + DNS_LIST[id];
-            let val = 'dns_' + dns_ipaddr.replace(/\./g, "_");
-            dns_list.push( E('option', { value: val }, [ dns_ipaddr ] ));
-        } 
-        let resolve_dns = E('label', [
-            _('Resolve IP-Addr via') + ': ',
-            E('select', { id: 'cfg_resolve_dns' }, dns_list)
+        dns_list.push( E('option', { value: '' }, [ _('Router default') ] ) );
+        for (let [ ip, name ] of DNS_LIST) {
+            dns_list.push( E('option', { value: ip }, [ ip + ' – ' + name ] ));
+        }
+        let resolve_dns = E('div', { 'class': 'zp-field' }, [
+            E('label', { 'for': 'cfg_resolve_dns' }, _('Resolve domains via')),
+            E('select', { id: 'cfg_resolve_dns', 'class': 'cbi-input-select' }, dns_list),
         ]);
- 
+
+        let about = E('div', { 'class': 'zp-note' }, [
+            E('div', {}, _('Sites check: opens a list of test sites through the router and reports which ones fail.')),
+            E('div', {}, _('DPI check: runs the TCP 16-20 test by hyperion-cs/dpi-checkers.')),
+            E('div', {}, _('Both test lists were made for Russian ISPs, so on other networks the results are only a rough guide.')),
+        ]);
+
         this.logArea = E('textarea', {
             'id': 'widget.modal_content',
+            'class': 'zp-log',
             'readonly': true,
-            'style': 'width:100% !important; font-family: monospace;',
-            'rows': 26,
+            'rows': 24,
             'wrap': 'off',
         });
 
         this.btn_cancel = E('button', {
             'id': 'btn_cancel',
             'name': 'btn_cancel',
-            'class': btn_style_warning,
-        }, _('Cancel'));
+            'class': btn_style_neutral,
+        }, _('Close'));
         this.btn_cancel.onclick = ui.hideModal;
 
         this.btn_dpicheck = E('button', {
@@ -154,18 +156,16 @@ return baseclass.extend({
         
         ui.showModal(_('Diagnostics'), [
             E('div', { 'class': 'cbi-section' }, [
+                about,
                 resolve_dns,
-                E('br'), E('br'),
                 this.logArea,
             ]),
-            E('div', { 'style': 'display:flex; justify-content:space-between; align-items:center; margin-top:1px;' }, [
-                E('div', { 'class': 'left' }, [
+            E('div', { 'class': 'zp-modal-foot' }, [
+                E('div', {}, [
                     this.btn_sitescheck,
-                    ' ',
                     this.btn_dpicheck,
                 ]),
-                E('div', { 'class': 'right' }, [
-                    ' ',
+                E('div', {}, [
                     this.btn_cancel,
                 ]),
             ]),

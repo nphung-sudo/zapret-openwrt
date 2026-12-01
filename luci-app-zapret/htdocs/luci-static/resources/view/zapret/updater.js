@@ -144,29 +144,29 @@ return baseclass.extend({
         this.pkg_arch = pkg_arch;
         this.pkg_url = null;
 
-        let exclude_prereleases = E('label', [
+        let exclude_prereleases = E('label', { 'class': 'zp-opt', 'for': 'cfg_exclude_prereleases' }, [
             E('input', { type: 'checkbox', id: 'cfg_exclude_prereleases', checked: true }),
-            ' ', _('Exclude PreReleases')
+            E('span', {}, [ _('Stable releases only'), E('small', {}, _('Skip pre-release (test) builds.')) ]),
         ]);
 
-        let forced_reinstall = E('label', [
+        let forced_reinstall = E('label', { 'class': 'zp-opt', 'for': 'cfg_forced_reinstall' }, [
             E('input', { type: 'checkbox', id: 'cfg_forced_reinstall'}),
-            ' ', _('Forced reinstall packages')
+            E('span', {}, [ _('Reinstall even if up to date'), E('small', {}, _('Install the packages again although the version is the same.')) ]),
         ]);
 
         this.logArea = E('textarea', {
             'id': 'widget.modal_content',
+            'class': 'zp-log',
             'readonly': true,
-            'style': 'width:100% !important; font-family: monospace;',
-            'rows': 20,
+            'rows': 18,
             'wrap': 'off',
         });
 
         this.btn_cancel = E('button', {
             'id': 'btn_cancel',
             'name': 'btn_cancel',
-            'class': btn_style_warning,
-        }, _('Cancel'));
+            'class': btn_style_neutral,
+        }, _('Close'));
         this.btn_cancel.onclick = ui.hideModal;
 
         this.btn_check = E('button', {
@@ -194,21 +194,20 @@ return baseclass.extend({
 
         ui.showModal(_('Check for upgrades and installation'), [
             E('div', { 'class': 'cbi-section' }, [
-                exclude_prereleases,
-                E('br'), E('br'),
-                forced_reinstall,
-                E('br'), E('br'),
-                E('hr'),
+                E('div', { 'class': 'zp-note' },
+                    _('Packages are downloaded from the GitHub releases of this fork.')),
+                E('div', { 'class': 'zp-opts' }, [
+                    exclude_prereleases,
+                    forced_reinstall,
+                ]),
                 this.logArea,
             ]),
-            E('div', { 'style': 'display:flex; justify-content:space-between; align-items:center; margin-top:1px;' }, [
-                E('div', { 'class': 'left' }, [
+            E('div', { 'class': 'zp-modal-foot' }, [
+                E('div', {}, [
                     this.btn_check,
-                    ' ',
                     this.btn_install,
                 ]),
-                E('div', { 'class': 'right' }, [
-                    ' ',
+                E('div', {}, [
                     this.btn_cancel,
                 ]),
             ]),

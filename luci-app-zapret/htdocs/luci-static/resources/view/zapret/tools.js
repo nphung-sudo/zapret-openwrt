@@ -6,34 +6,14 @@
 'require uci';
 'require view.zapret.env as env_tools';
 
-document.head.append(E('style', {'type': 'text/css'},
-`
-.label-status {
-    display: inline;
-    margin: 0 2px 0 0 !important;
-    padding: 2px 4px;
-    -webkit-border-radius: 3px;
-    -moz-border-radius: 3px;
-    border-radius: 3px;
-    font-weight: bold;
-    color: #fff !important;
+// Shared stylesheet for every zapret page (status badges, cards, dialogs). Loaded once.
+if (!document.querySelector('link[data-zapret-css]')) {
+    document.head.appendChild(E('link', {
+        'rel': 'stylesheet',
+        'href': L.resource('view/zapret/styles.css'),
+        'data-zapret-css': '1',
+    }));
 }
-.starting {
-    background-color: #9c994c !important;
-}
-.running {
-    background-color: #2ea256 !important;
-}
-.updating {
-    background-color: #1e82ff !important;
-}
-.stopped {
-    background-color: #8a8a8a !important;
-}
-.error {
-    background-color: #ff4e54 !important;
-}
-`));
 
 return baseclass.extend({
     __init__() {
@@ -45,6 +25,46 @@ return baseclass.extend({
     load_feat_env: function()
     {
         env_tools.load_feat_env(this);
+    },
+
+    // 'NFQWS' for zapret, 'NFQWS2' for zapret2
+    nfqName: function()
+    {
+        return (this.appName == 'zapret2') ? 'NFQWS2' : 'NFQWS';
+    },
+
+    // nfqParam('PORTS_TCP') => 'NFQWS_PORTS_TCP' or 'NFQWS2_PORTS_TCP'
+    nfqParam: function(name)
+    {
+        return this.nfqName() + '_' + name;
+    },
+
+    escapeHtml: function(s)
+    {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[c]);
+    },
+
+    // Value of a uci option with the "\t" placeholder (= empty) removed
+    cfgStr: function(cfg, name)
+    {
+        let v = (cfg && typeof(cfg) === 'object') ? cfg[name] : null;
+        if (typeof(v) !== 'string') {
+            return '';
+        }
+        return v.trim();
+    },
+
+    // Strategy name from "--comment=Strategy__<name>" in NFQWS_OPT, '' if the options are empty
+    getCurrentStrat: function(cfg)
+    {
+        let opt = this.cfgStr(cfg, this.nfqParam('OPT'));
+        if (!opt) {
+            return '';
+        }
+        let m = opt.match(/--comment=Strategy__(\S+)/);
+        return m ? m[1] : _('Custom');
     },
 
     infoLabelRunning  : '<span class="label-status running">'  + _('Running')  + '</span>',
@@ -373,6 +393,7 @@ return baseclass.extend({
                 total: 0,
                 running: 0,
                 working: 0,
+                pids: [ ],   // pids of the working daemons, for the dashboard counters
             },
             "status": this.statusDict.error,
         };
@@ -405,6 +426,7 @@ return baseclass.extend({
                     if (daemon.pid !== undefined && daemon.pid != null) {
                         if (plist.includes(daemon.pid)) {
                             result.dmn.working += 1;
+                            result.dmn.pids.push(daemon.pid);
                         }
                     }
                 }
@@ -419,54 +441,625 @@ return baseclass.extend({
         return result;
     },
 
-    makeStatusString: function(svcinfo, pkg_arch, bllist_preset) {
-        let svc_autorun = _('Unknown');
-        let svc_daemons = _('Unknown');
-        
-        if (typeof(svcinfo) == 'object' && svcinfo?.autorun !== undefined) {
-            svc_autorun = (svcinfo.autorun) ? _('Enabled') : _('Disabled');
-            if (!svcinfo.dmn.inited) {
-                svc_daemons = _('Stopped');
-            } else {
-                svc_daemons = (!svcinfo.dmn.working) ? _('Starting') : _('Running');
-                svc_daemons += ' [' + svcinfo.dmn.working + '/' + svcinfo.dmn.total + ']';
+    /* ---------- Shared by the Strategy and Settings pages ---------- */
+
+    // Comma-separated ports and ranges: "80,443,50000-50100". Empty is allowed when allow_empty is set.
+    validatePorts: function(value, allow_empty = true)
+    {
+        value = (value || '').trim();
+        if (value === '') {
+            return allow_empty ? true : _('Enter at least one port');
+        }
+        for (let part of value.split(',')) {
+            let m = part.trim().match(/^(\d{1,5})(?:-(\d{1,5}))?$/);
+            if (!m) {
+                return _('Use ports or ranges separated by commas, e.g. 80,443 or 50000-50100');
+            }
+            let lo = parseInt(m[1], 10);
+            let hi = (m[2] !== undefined) ? parseInt(m[2], 10) : lo;
+            if (lo > 65535 || hi > 65535 || lo > hi) {
+                return _('Invalid port or range: %s').format(part.trim());
             }
         }
-        let td_name_width = 40;
-        let td_name_style = `style="width: ${td_name_width}%; min-width:${td_name_width}%; max-width:${td_name_width}%;"`;
-        let out = `
-                <table class="table">
-                    <tr class="tr">
-                        <td class="td left" ${td_name_style}>
-                            ${_('CPU architecture')}:
-                        </td>
-                        <td class="td left">
-                            ${pkg_arch}
-                        </td>
-                    </tr>
-                    <tr class="tr">
-                        <td class="td left" ${td_name_style}>
-                            ${_('Service autorun status')}:
-                        </td>
-                        <td class="td left">
-                            ${svc_autorun}
-                        </td>
-                    </tr>
-                    <tr class="tr">
-                        <td class="td left" ${td_name_style}>
-                            ${_('Service daemons status')}:
-                        </td>
-                        <td class="td left %s">
-                            ${svc_daemons}
-                        </td>
-                    </tr>
-                    <tr class="tr">
-                        <td class="td left" ${td_name_style}>
-                        </td>
-                        <td class="td left">
-                        </td>
-                    </tr>
-                </table>`;
+        return true;
+    },
+
+    validateMark: function(value)
+    {
+        return /^0x[0-9a-fA-F]{1,8}$/.test((value || '').trim()) ? true : _('Use a hexadecimal mark, e.g. 0x40000000');
+    },
+
+    // Option builders for a form.NamedSection. tab = null puts the option outside of tabs.
+    formHelpers: function(s, form)
+    {
+        const app = this.appName;
+        const tools = this;
+        const add = (tab, type, name, title, descr) => tab
+            ? s.taboption(tab, type, name, title, descr)
+            : s.option(type, name, title, descr);
+        return {
+            add: add,
+
+            // full-width sub-heading
+            heading: function(tab, id, text, descr = null) {
+                let o = add(tab, form.DummyValue, '_hdr_' + id);
+                o.rawhtml = true;
+                o.default = '<div class="zp-subhead">' + text + '</div>'
+                    + (descr ? '<div class="cbi-section-descr">' + descr + '</div>' : '');
+                return o;
+            },
+
+            // full-width block built by render_fn() -> DOM node
+            block: function(tab, id, render_fn) {
+                let o = add(tab, form.DummyValue, '_blk_' + id);
+                o.renderWidget = function() { return E('div', { 'class': 'zp-full' }, render_fn()); };
+                o.write = function() { };
+                o.remove = function() { };
+                return o;
+            },
+
+            // Flag stored inverted in uci (DISABLE_xxx = 1 means "off")
+            invertedFlag: function(tab, param, title, descr, def_enabled) {
+                let o = add(tab, form.Flag, param, title, descr);
+                o.rmempty = false;
+                o.default = def_enabled ? '1' : '0';
+                o.validate = function(section_id, value) { return true; };
+                o.load = function(section_id) {
+                    let v = uci.get(app, section_id, param);
+                    if (v == null) {
+                        return def_enabled ? '1' : '0';
+                    }
+                    return (v === '1') ? '0' : '1';
+                };
+                o.write = function(section_id, value) {
+                    return uci.set(app, section_id, param, value === '1' ? '0' : '1');
+                };
+                return o;
+            },
+
+            // Text option where empty is stored as "\t" (the package treats "\t" as empty)
+            tabEmptyValue: function(tab, param, title, descr, validator) {
+                let o = add(tab, form.Value, param, title, descr);
+                o.rmempty = false;
+                o.optional = true;
+                o.load = function(section_id) {
+                    let v = uci.get(app, section_id, param);
+                    return (v == null) ? '' : v.trim();
+                };
+                o.validate = function(section_id, value) {
+                    return validator ? validator(value) : true;
+                };
+                o.write = function(section_id, value) {
+                    value = (value == null) ? '' : value.trim();
+                    return uci.set(app, section_id, param, value === '' ? '\t' : value);
+                };
+                o.remove = function(section_id) {
+                    let cur = uci.get(app, section_id, param);
+                    if (cur == null || cur.trim() !== '') {   // avoid a fake change on every save
+                        return uci.set(app, section_id, param, '\t');
+                    }
+                };
+                return o;
+            },
+
+            // One row with several file buttons: files = [ [ label, path, dlg ] ]
+            fileBtns: function(tab, id, title, files, descr = null) {
+                let o = add(tab, form.DummyValue, id, title, descr);
+                o.rawhtml = true;
+                o.renderWidget = function() {
+                    return E('div', { 'class': 'zp-file-btns' }, files.map(([ label, file, dlg ]) =>
+                        E('button', { 'class': 'btn cbi-button-edit', 'type': 'button', 'title': file,
+                            'click': () => new tools.fileEditDialog(Object.assign({
+                                file: file, title: title + ': ' + label, rows: 15, restart: null,
+                            }, dlg || { })).show() }, label)));
+                };
+                o.write = function() { };
+                o.remove = function() { };
+                return o;
+            },
+
+            // Button that opens a text file on the router in an editor dialog
+            fileBtn: function(tab, id, title, file, dlg) {
+                let o = add(tab, form.Button, id, title);
+                o.inputtitle = _('Edit');
+                o.inputstyle = 'edit btn';
+                o.description = (dlg.hint ? dlg.hint + '<br/>' : '') + '<span class="zp-path">' + file + '</span>';
+                o.onclick = () => new tools.fileEditDialog(Object.assign({
+                    file: file,
+                    title: title,
+                    rows: 15,
+                    restart: dlg.kind ? () => tools.serviceActionEx('restart') : null,
+                }, dlg)).show();
+                return o;
+            },
+        };
+    },
+
+    // Same "Save & Apply" for every form page: apply, then restart the service if it runs
+    saveApplyRestart: function(view, ev, mode, svc_info)
+    {
+        return view.handleSave(ev).then(() => {
+            if (this.checkUnsavedChanges()) {
+                ui.changes.apply(mode == '0');
+                this.setDefferedAction('restart', svc_info);
+            } else if (svc_info?.dmn.inited) {
+                this.serviceActionEx('restart');
+            }
+        });
+    },
+
+    // zapret lines of the system log (init script, procd, "Strategy applied"), newest last.
+    // One logread call; filtering here keeps it independent of the logread flavour.
+    getRecentLog: function(max = 12)
+    {
+        return L.resolveDefault(fs.exec('/sbin/logread', [ '-l', '400' ]), null).then(res => {
+            if (!res || typeof(res.stdout) !== 'string') {
+                return null;
+            }
+            let out = [ ];
+            const re = new RegExp(this.appName + '|nfqws', 'i');
+            for (const line of res.stdout.split('\n')) {
+                if (!re.test(line)) {
+                    continue;
+                }
+                // "Mon Dec  1 10:15:01 2026 daemon.notice ZAPRET: Strategy VN_Viettel applied"
+                let m = line.match(/^\w{3} \w{3} +\d+ (\d\d:\d\d:\d\d) \d{4} \S+\.(\w+) (.*)$/);
+                if (m) {
+                    out.push({ time: m[1], level: m[2], text: m[3] });
+                } else if (line.trim()) {
+                    out.push({ time: '', level: 'info', text: line.trim() });
+                }
+            }
+            return out.slice(-max);
+        });
+    },
+
+    /* ---------- Service page dashboard ---------- */
+
+    // One cheap read per poll: kernel counters only, no extra processes besides cat.
+    statPaths: function(pids = [ ]) {
+        let paths = [ '/proc/uptime', '/proc/loadavg', '/proc/meminfo', '/proc/net/netfilter/nfnetlink_queue' ];
+        for (const pid of pids) {
+            paths.push('/proc/' + pid + '/stat', '/proc/' + pid + '/status');
+        }
+        return paths;
+    },
+
+    getStats: function(pids = [ ]) {
+        // cat exits non-zero when a file is missing (no queue yet, daemon gone); the rest is still usable
+        return L.resolveDefault(fs.exec('/bin/cat', this.statPaths(pids)), null).then(res => {
+            return (res && typeof(res.stdout) === 'string') ? this.parseStats(res.stdout) : null;
+        });
+    },
+
+    parseStats: function(text) {
+        let st = { uptime: null, load: null, mem_total: 0, mem_avail: 0, queue: null, rss_kb: 0, started: [ ] };
+        for (const line of text.split('\n')) {
+            let m;
+            if ((m = line.match(/^(\d+\.\d+) \d+\.\d+$/))) {
+                st.uptime = parseFloat(m[1]);
+            } else if ((m = line.match(/^(\d+\.\d+) (\d+\.\d+) (\d+\.\d+) \d+\/\d+ \d+$/))) {
+                st.load = [ m[1], m[2], m[3] ];
+            } else if ((m = line.match(/^MemTotal:\s+(\d+) kB/))) {
+                st.mem_total = +m[1];
+            } else if ((m = line.match(/^MemAvailable:\s+(\d+) kB/))) {
+                st.mem_avail = +m[1];
+            } else if ((m = line.match(/^\s*(\d+)\s+\d+\s+\d+\s+\d+\s+\d+\s+(\d+)\s+(\d+)\s+(\d+)\s+\d+\s*$/))) {
+                // nfnetlink_queue: num portid waiting mode range queue_dropped user_dropped id_sequence 1
+                if (!st.queue) {
+                    st.queue = { packets: 0, dropped: 0 };
+                }
+                st.queue.packets += +m[4];
+                st.queue.dropped += +m[2] + +m[3];
+            } else if ((m = line.match(/^VmRSS:\s+(\d+) kB/))) {
+                st.rss_kb += +m[1];
+            } else if ((m = line.match(/^\d+ \(.*\) (.*)$/))) {
+                // /proc/<pid>/stat: field 22 (starttime, clock ticks) is the 20th after the comm
+                let f = m[1].split(' ');
+                if (f.length > 19) {
+                    st.started.push(+f[19] / 100);
+                }
+            }
+        }
+        return st;
+    },
+
+    // Ports (and ranges) from a list like "80,443,1000-2000" -> [[80,80],[443,443],[1000,2000]]
+    portRanges: function(str) {
+        let out = [ ];
+        for (const p of (str || '').split(',')) {
+            let m = p.trim().match(/^(\d+)(?:-(\d+))?$/);
+            if (m) {
+                out.push([ +m[1], +(m[2] || m[1]) ]);
+            }
+        }
+        return out;
+    },
+
+    // Entries of `ports` that no --filter-tcp / --filter-udp rule of the strategy uses.
+    // Returns null when some rule has no port filter at all (it takes every port).
+    unusedPorts: function(ports, opt, proto) {
+        let rules = [ ];
+        for (const profile of (opt || '').split(/(?:^|\s)--new(?=\s|$)/)) {
+            if (!/--filter-(tcp|udp|l7|l3)/.test(profile) && /--(dpi|lua)-desync/.test(profile)) {
+                return null;   // catch-all profile
+            }
+            let re = new RegExp('--filter-' + proto + '=([0-9,-]+)', 'g');
+            let m;
+            while ((m = re.exec(profile)) !== null) {
+                rules.push(...this.portRanges(m[1]));
+            }
+        }
+        let unused = [ ];
+        for (const p of (ports || '').split(',')) {
+            let r = this.portRanges(p)[0];
+            if (r && !rules.some(x => x[0] <= r[0] && r[1] <= x[1])) {
+                unused.push(p.trim());
+            }
+        }
+        return unused;
+    },
+
+    fmtNum: function(n) {
+        if (n >= 1e9) return (n / 1e9).toFixed(1) + 'G';
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+        if (n >= 1e4) return (n / 1e3).toFixed(1) + 'k';
+        return '' + n;
+    },
+
+    fmtMB: function(kb) {
+        return (kb / 1024).toFixed(kb < 10240 ? 1 : 0) + ' MB';
+    },
+
+    fmtDuration: function(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        let d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+        if (d > 0) return _('%d d %d h').format(d, h);
+        if (h > 0) return _('%d h %d min').format(h, m);
+        if (m > 0) return _('%d min').format(m);
+        return _('%d s').format(sec);
+    },
+
+    // Tiny inline SVG line chart; values >= 0
+    sparkline: function(values, w = 140, h = 32) {
+        if (!values || values.length < 2) {
+            return '';
+        }
+        let max = Math.max(1, ...values);
+        let step = w / (values.length - 1);
+        let pts = values.map((v, i) => (i * step).toFixed(1) + ',' + (h - 2 - (v / max) * (h - 4)).toFixed(1)).join(' ');
+        return `<svg class="zp-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">`
+            + `<polyline points="0,${h} ${pts} ${w},${h}" class="fill"/><polyline points="${pts}" class="line"/></svg>`;
+    },
+
+    // where each health check is fixed: [ page, Settings tab, link text ]
+    fixLinks: {
+        strategy : [ 'strategy', null,           () => _('Open Strategy') ],
+        settings : [ 'settings', null,           () => _('Open Settings') ],
+        general  : [ 'settings', 'main_settings', () => _('Open Settings') ],
+        lists    : [ 'settings', 'hostlist_tab',  () => _('Open host lists') ],
+        advanced : [ 'settings', 'advanced_tab',  () => _('Open Settings') ],
+    },
+
+    // URL of a page of this app; tab = Settings tab to open (read by settings.js)
+    settingsUrl: function(page, tab = null) {
+        return L.url('admin', 'services', this.appName, page) + (tab ? '?tab=' + tab : '');
+    },
+
+    /* ---------- a list in the nfqws options (Settings → Host lists) ---------- */
+
+    // options text -> profiles (arrays of lines); "--new" alone on a line separates them
+    optProfiles: function(opt) {
+        let out = [ [ ] ];
+        for (const line of (opt || '').replace(/\r/g, '').split('\n')) {
+            if (line.trim() === '--new') {
+                out.push([ ]);
+            } else {
+                out[out.length - 1].push(line);
+            }
+        }
+        return out;
+    },
+
+    optJoin: function(profiles) {
+        return profiles.map(p => p.join('\n')).join('\n--new\n');
+    },
+
+    // a profile that selects traffic by a list (without one it would catch everything)
+    optHasListFilter: function(lines) {
+        return lines.some(l => /<HOSTLIST(_NOAUTO)?>|--hostlist=|--hostlist-domains=|--ipset=|--ipset-ip=/.test(l));
+    },
+
+    // New profiles for a list: a copy of each profile that uses <HOSTLIST>, with the list instead.
+    // -> { opt, rules: [ text ] } or null when no profile uses <HOSTLIST>
+    optAddList: function(opt, file, kind) {
+        let arg = ((kind === 'ips') ? '--ipset=' : '--hostlist=') + file;
+        let rules = [ ];
+        for (const p of this.optProfiles(opt)) {
+            if (!p.some(l => /<HOSTLIST(_NOAUTO)?>/.test(l))) {
+                continue;
+            }
+            let lines = p.filter(l => !/^\s*--comment=Strategy__/.test(l))
+                .map(l => l.replace(/<HOSTLIST(_NOAUTO)?>/g, arg).trim())
+                .filter(l => l !== '');
+            rules.push(lines.join('\n'));
+        }
+        if (!rules.length) {
+            return null;
+        }
+        let base = (opt || '').replace(/\s+$/, '');
+        return { opt: '\n' + base.replace(/^\s+/, '') + '\n\n' + rules.map(r => '--new\n' + r).join('\n\n') + '\n', rules: rules };
+    },
+
+    // Take a list out of the options: its argument is removed; a profile left without any list
+    // filter is removed as a whole. -> { opt, removed_profiles, removed_args }
+    optRemoveList: function(opt, file) {
+        const esc = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp('\\s*--(hostlist|ipset)=' + esc + '(?=\\s|$)', 'g');
+        let profiles = this.optProfiles(opt);
+        let keep = [ ], carry = [ ], removed_profiles = 0, removed_args = 0;
+        profiles.forEach((p, i) => {
+            if (!p.some(l => re.test(l))) {
+                re.lastIndex = 0;
+                keep.push(carry.concat(p));
+                carry = [ ];
+                return;
+            }
+            re.lastIndex = 0;
+            let lines = p.map(l => {
+                let n = l.replace(re, '');
+                if (n !== l) {
+                    removed_args++;
+                    return n.trim() === '' ? null : n;
+                }
+                return l;
+            }).filter(l => l !== null);
+            if (this.optHasListFilter(lines)) {
+                keep.push(carry.concat(lines));
+                carry = [ ];
+            } else {
+                removed_profiles++;
+                // keep the "--comment=Strategy__..." header of the first profile
+                carry = carry.concat(lines.filter(l => /^\s*--comment=/.test(l)));
+            }
+        });
+        if (carry.length) {
+            keep.length ? keep[keep.length - 1].push(...carry) : keep.push(carry);
+        }
+        let out = this.optJoin(keep).replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
+        return { opt: '\n' + out.replace(/^\s+/, '') + '\n', removed_profiles: removed_profiles, removed_args: removed_args };
+    },
+
+    // Things worth a look, derived from the config and the counters. [ {level, text, page} ]
+    // page = where it is fixed: 'strategy', 'settings' (Control tab) or a Settings tab ('general', 'lists', 'advanced')
+    healthChecks: function(svcinfo, cfg, stats, extra = { }) {
+        let out = [ ];
+        const add = (level, text, page = null) => out.push({ level: level, text: text, page: page });
+        if (!cfg || typeof(cfg) !== 'object') {
+            return out;
+        }
+        let opt = this.cfgStr(cfg, this.nfqParam('OPT'));
+        let tcp = this.cfgStr(cfg, this.nfqParam('PORTS_TCP'));
+        let udp = this.cfgStr(cfg, this.nfqParam('PORTS_UDP'));
+        let tcp_pkt = this.cfgStr(cfg, this.nfqParam('TCP_PKT_OUT')) || '0';
+        let udp_pkt = this.cfgStr(cfg, this.nfqParam('UDP_PKT_OUT')) || '0';
+
+        if (this.cfgStr(cfg, this.nfqParam('ENABLE')) === '0') {
+            add('err', _('NFQWS is turned off in Settings → Advanced, so nothing is bypassed.'), 'advanced');
+        }
+        if (!opt) {
+            add('err', _('No strategy is set. Pick a preset on the Strategy page.'), 'strategy');
+        }
+        if (!tcp || tcp_pkt === '0') {
+            add('warn', _('No TCP port is queued (empty port list or 0 packets), so HTTP/HTTPS is not bypassed.'), 'strategy');
+        } else if (opt) {
+            let un = this.unusedPorts(tcp, opt, 'tcp');
+            if (un && un.length) {
+                add('warn', _('TCP ports %s are queued but no rule of the strategy uses them. Remove them to save CPU.').format(un.join(', ')), 'strategy');
+            }
+        }
+        if (udp && udp_pkt !== '0' && opt) {
+            let un = this.unusedPorts(udp, opt, 'udp');
+            if (un && un.length) {
+                add('warn', _('UDP ports %s are queued but no rule of the strategy uses them. Remove them to save CPU.').format(un.join(', ')), 'strategy');
+            }
+        }
+        if (this.cfgStr(cfg, 'MODE_FILTER') === 'autohostlist' && (this.cfgStr(cfg, this.nfqParam('TCP_PKT_IN')) || '0') === '0') {
+            add('warn', _('AutoHostList is on but "TCP packets in" is 0, so it never sees a failure and adds nothing.'), 'strategy');
+        }
+        if (stats?.queue && stats.queue.dropped > 0) {
+            add('warn', _('%s packets were dropped in the queue: the router could not keep up.').format(this.fmtNum(stats.queue.dropped)));
+        }
+        // 5%: small routers often sit at 8-10% free and run zapret fine
+        if (stats?.mem_total && stats.mem_avail / stats.mem_total < 0.05) {
+            add('warn', _('The router has little free RAM left (%s).').format(this.fmtMB(stats.mem_avail)));
+        }
+        if (this.cfgStr(cfg, 'DAEMON_LOG_ENABLE') === '1') {
+            add('info', _('Daemon logging is on. Turn it off when you are done: it costs CPU and RAM.'), 'general');
+        }
+        if (svcinfo && typeof(svcinfo) === 'object' && svcinfo.autorun === false) {
+            add('info', _('The service does not start at boot.'), 'settings');
+        }
+        if (extra.ver_mismatch) {
+            add('warn', _('LuCI app version %s does not match the package version. Reinstall both packages.').format(extra.ver_mismatch));
+        }
+        return out;
+    },
+
+    // { file: { count, preview: [ first entries ] } } for the Host lists tab.
+    // Two busybox calls for all files; a missing file just has count 0.
+    getListsInfo: function(files, preview_max = 4) {
+        const skip = '^[[:space:]]*(#|$)';
+        const split = (line) => { let i = line.indexOf(':'); return (i < 0) ? null : [ line.slice(0, i), line.slice(i + 1) ]; };
+        let info = { };
+        for (const f of files) {
+            info[f] = { count: 0, preview: [ ] };
+        }
+        return Promise.all([
+            L.resolveDefault(fs.exec('/bin/busybox', [ 'grep', '-c', '-v', '-E', skip ].concat(files)), null),
+            L.resolveDefault(fs.exec('/bin/busybox', [ 'grep', '-H', '-v', '-m', '' + preview_max, '-E', skip ].concat(files)), null),
+        ]).then(([ cnt, pre ]) => {
+            for (const line of ((cnt && cnt.stdout) || '').split('\n')) {
+                let p = split(line);
+                if (p && info[p[0]])
+                    info[p[0]].count = parseInt(p[1]) || 0;
+            }
+            for (const line of ((pre && pre.stdout) || '').split('\n')) {
+                let p = split(line);
+                if (p && info[p[0]] && info[p[0]].preview.length < preview_max)
+                    info[p[0]].preview.push(p[1].trim());
+            }
+            if (files.length === 1 && cnt && /^\d+\s*$/.test(cnt.stdout || '')) {   // one file: grep prints no name
+                info[files[0]].count = parseInt(cnt.stdout) || 0;
+            }
+            return info;
+        });
+    },
+
+    // Entries in the user host list and the auto list (comments and blank lines skipped). Called on load and after edits only.
+    getHostCounts: function() {
+        let args = [ 'grep', '-c', '-v', '-E', '^[[:space:]]*(#|$)', this.hostsUserFN, this.autoHostListFN ];
+        return L.resolveDefault(fs.exec('/bin/busybox', args), null).then(res => {
+            let r = { hosts: null, auto_hosts: 0 };
+            if (!res || typeof(res.stdout) !== 'string') {
+                return r;
+            }
+            r.hosts = 0;
+            for (const line of res.stdout.split('\n')) {
+                let i = line.lastIndexOf(':');
+                if (i < 0) {
+                    continue;
+                }
+                let n = parseInt(line.slice(i + 1)) || 0;
+                if (line.slice(0, i) === this.hostsUserFN) {
+                    r.hosts = n;
+                } else if (line.slice(0, i) === this.autoHostListFN) {
+                    r.auto_hosts = n;
+                }
+            }
+            return r;
+        });
+    },
+
+    // Hero line: state, strategy, uptime. Returns { cls, title, sub }
+    makeHero: function(svcinfo, cfg, stats) {
+        let state = 'unknown', title = _('Unknown');
+        if (typeof(svcinfo) == 'object' && svcinfo?.autorun !== undefined) {
+            if (!svcinfo.dmn.inited) {
+                state = 'stopped'; title = _('Stopped');
+            } else if (!svcinfo.dmn.working) {
+                state = 'starting'; title = _('Starting');
+            } else {
+                state = 'running'; title = _('Bypassing DPI');
+            }
+        }
+        let sub = [ ];
+        let strat = cfg ? this.getCurrentStrat(cfg) : '';
+        sub.push(_('Strategy') + ': <b>' + (strat ? this.escapeHtml(strat) : _('Not set')) + '</b>');
+        if (state === 'running') {
+            sub.push(_('Daemons: %d of %d working').format(svcinfo.dmn.working, svcinfo.dmn.total));
+            if (stats?.uptime && stats.started.length) {
+                sub.push(_('Running for %s').format(this.fmtDuration(stats.uptime - Math.min(...stats.started))));
+            }
+        }
+        return { cls: state, title: title, sub: sub.join(' · ') };
+    },
+
+    // HTML for the dashboard body (tiles, running config, checks). cfg = uci section 'config' (may be null).
+    // stats = parseStats() result or null; extra = { rate, history, hosts, auto_hosts, pkg_arch, version, ver_mismatch }
+    makeStatusString: function(svcinfo, pkg_arch, cfg = null, stats = null, extra = { }) {
+        const esc = (s) => this.escapeHtml(s);
+        const tile = (label, value, sub = '', chart = '') => `
+            <div class="zp-tile">
+                <div class="zp-tile-label">${label}</div>
+                <div class="zp-tile-value">${value}</div>
+                ${sub ? `<div class="zp-tile-sub">${sub}</div>` : ''}
+                ${chart}
+            </div>`;
+        const na = '<span class="zp-dim">—</span>';
+        let running = (typeof(svcinfo) == 'object' && svcinfo?.dmn?.working > 0);
+
+        // tiles
+        let out = '<div class="zp-tiles">';
+        if (stats?.queue) {
+            let rate = (extra.rate != null && running) ? _('%s packets/s').format(this.fmtNum(Math.round(extra.rate))) : '';
+            out += tile(_('Packets through nfqws'), this.fmtNum(stats.queue.packets),
+                [ rate, stats.queue.dropped ? _('dropped: %s').format(this.fmtNum(stats.queue.dropped)) : '' ].filter(x => x).join(' · '),
+                this.sparkline(extra.history));
+        } else {
+            out += tile(_('Packets through nfqws'), na, running ? '' : _('The service is not running.'));
+        }
+        if (extra.hosts != null) {
+            let sub = (extra.auto_hosts) ? _('+ %d added automatically').format(extra.auto_hosts) : _('in your bypass list');
+            out += tile(_('Domains'), '' + extra.hosts, sub);
+        } else {
+            out += tile(_('Domains'), na);
+        }
+        if (stats && (stats.rss_kb || stats.mem_total)) {
+            out += tile(_('nfqws memory'), stats.rss_kb ? this.fmtMB(stats.rss_kb) : na,
+                stats.mem_total ? _('Router: %s free of %s').format(this.fmtMB(stats.mem_avail), this.fmtMB(stats.mem_total)) : '');
+        } else {
+            out += tile(_('nfqws memory'), na);
+        }
+        if (stats?.load) {
+            out += tile(_('Router load'), esc(stats.load[0]),
+                _('1 / 5 / 15 min: %s').format(stats.load.map(esc).join(' / ')));
+        } else {
+            out += tile(_('Router load'), na);
+        }
+        out += '</div>';
+
+        // running config + checks
+        out += '<div class="zp-cols">';
+        out += '<div class="zp-panel"><div class="zp-panel-title">' + _('Running configuration') + '</div><dl class="zp-kv">';
+        const kv = (k, v) => { out += `<dt>${k}</dt><dd>${v}</dd>`; };
+        if (cfg && typeof(cfg) === 'object') {
+            let tcp = this.cfgStr(cfg, this.nfqParam('PORTS_TCP'));
+            let udp = this.cfgStr(cfg, this.nfqParam('PORTS_UDP'));
+            let tcp_pkt = this.cfgStr(cfg, this.nfqParam('TCP_PKT_OUT')) || '0';
+            let udp_pkt = this.cfgStr(cfg, this.nfqParam('UDP_PKT_OUT')) || '0';
+            // ", " lets a long list wrap between ports instead of inside a number
+            const ports = (p, pkt) => (p && pkt !== '0') ? esc(p.replace(/\s*,\s*/g, ', ')) : '<span class="zp-dim">' + _('off') + '</span>';
+            let mode = this.cfgStr(cfg, 'MODE_FILTER');
+            let mode_names = {
+                'none'         : _('All traffic'),
+                'ipset'        : _('IP list'),
+                'hostlist'     : _('Host list'),
+                'autohostlist' : _('Host list + AutoHostList'),
+            };
+            let ipv = [ ];
+            if (this.cfgStr(cfg, 'DISABLE_IPV4') !== '1') ipv.push('IPv4');
+            if (this.cfgStr(cfg, 'DISABLE_IPV6') !== '1') ipv.push('IPv6');
+            let fw = [ this.cfgStr(cfg, 'FWTYPE') || 'nftables' ];
+            if (this.cfgStr(cfg, 'POSTNAT') === '1') fw.push('POSTNAT');
+            fw.push('offload: ' + (this.cfgStr(cfg, 'FLOWOFFLOAD') || '-'));
+
+            kv(_('TCP ports'), ports(tcp, tcp_pkt));
+            kv(_('UDP ports'), ports(udp, udp_pkt));
+            kv(_('Packets per connection'), _('first %s TCP / %s UDP').format(esc(tcp_pkt), esc(udp_pkt)));
+            kv(_('Filter mode'), esc(mode_names[mode] || mode || '-'));
+            kv(_('Protocols'), ipv.length ? ipv.join(' + ') : '<span class="zp-dim">' + _('off') + '</span>');
+            kv(_('Firewall'), esc(fw.join(' · ')));
+        }
+        kv(_('Start at boot'), (svcinfo?.autorun) ? _('Enabled') : _('Disabled'));
+        kv(_('Version'), esc((extra.version || '-') + ' · ' + (pkg_arch || '-')));
+        out += '</dl></div>';
+
+        let checks = this.healthChecks(svcinfo, cfg, stats, extra);
+        const fix = (page) => {
+            let link = this.fixLinks[page];
+            return link ? ` <a class="zp-fix" href="${this.settingsUrl(link[0], link[1])}">${link[2]()} →</a>` : '';
+        };
+        out += '<div class="zp-panel"><div class="zp-panel-title">' + _('Worth a look') + '</div><ul class="zp-checks">';
+        if (!checks.length) {
+            out += '<li class="ok">' + _('Everything looks fine.') + '</li>';
+        }
+        for (const c of checks) {
+            out += `<li class="${c.level}">${esc(c.text)}${fix(c.page)}</li>`;
+        }
+        // standing tip: the most common task
+        out += '<li class="tip">' + _('A site still does not open? Add it to the bypass list.') + fix('lists') + '</li>';
+        out += '</ul></div></div>';
         return out;
     },
     
@@ -493,6 +1086,8 @@ return baseclass.extend({
                 callback: null,
                 file_exists: false,
                 setperm: 644,
+                kind: null,      // 'domains' | 'ips' : list editor with quick add and checks
+                restart: null,   // function: when set, show "Save and restart"
             }, opts);
         },
 
@@ -500,40 +1095,263 @@ return baseclass.extend({
             return L.resolveDefault(fs.read(this.file), '');
         },
 
+        // Pasted URL, "*.example.com", "WWW.Example.com." -> "example.com". Returns null if not a hostname.
+        normDomain: function(s) {
+            s = s.trim().toLowerCase().replace(/^\*\./, '');
+            if (s === '')
+                return null;
+            let host;
+            try {
+                host = new URL(/^[a-z][a-z0-9+.-]*:\/\//.test(s) ? s : 'http://' + s).hostname;
+            } catch(e) {
+                return null;
+            }
+            host = host.replace(/\.$/, '').replace(/^www\./, '');
+            // at least one dot: a bare word like "abc" is almost always a typo
+            if (!/^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(host))
+                return null;
+            if (/^[\d.]+$/.test(host))
+                return null;   // an IPv4 address belongs in an IP list
+            return host;
+        },
+
+        normIp: function(s) {
+            s = s.trim().toLowerCase();
+            let m = s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(\/(\d{1,2}))?$/);
+            if (m) {
+                if (m.slice(1, 5).some(x => +x > 255) || (m[6] !== undefined && +m[6] > 32))
+                    return null;
+                return s;
+            }
+            m = s.match(/^([0-9a-f:]+)(\/(\d{1,3}))?$/);
+            if (m && m[1].includes(':') && (m[3] === undefined || +m[3] <= 128))
+                return s;
+            return null;
+        },
+
+        normEntry: function(s) {
+            return (this.kind == 'ips') ? this.normIp(s) : this.normDomain(s);
+        },
+
+        // Count entries, duplicates and invalid lines; comments (#) and blank lines are ignored
+        analyze: function(text) {
+            let seen = new Set(), entries = 0, dups = 0, bad = [];
+            text.split('\n').forEach((line, i) => {
+                let t = line.trim();
+                if (t === '' || t[0] === '#')
+                    return;
+                let n = this.normEntry(t);
+                if (n === null || n !== t.toLowerCase()) {
+                    bad.push(i + 1);
+                }
+                let key = (n === null) ? t : n;
+                if (seen.has(key)) {
+                    dups++;
+                } else {
+                    seen.add(key);
+                    entries++;
+                }
+            });
+            return { entries: entries, dups: dups, bad: bad, seen: seen };
+        },
+
+        // Normalize every line, drop duplicates, keep comments and lines that cannot be fixed
+        tidy: function(text) {
+            let seen = new Set(), out = [], removed = 0, fixed = 0;
+            text.split('\n').forEach(line => {
+                let t = line.trim();
+                if (t === '' || t[0] === '#') {
+                    out.push(t);
+                    return;
+                }
+                let n = this.normEntry(t);
+                let v = (n === null) ? t : n;
+                if (n !== null && n !== t)
+                    fixed++;
+                if (seen.has(v)) {
+                    removed++;
+                    return;
+                }
+                seen.add(v);
+                out.push(v);
+            });
+            let res = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+            return { text: res ? res + '\n' : '', removed: removed, fixed: fixed };
+        },
+
+        updateInfo: function(msg) {
+            if (!this.infoEl)
+                return;
+            let a = this.analyze(this.textEl.value);
+            let parts = [ _('Entries: %d').format(a.entries) ];
+            if (a.dups)
+                parts.push(_('Duplicates: %d').format(a.dups));
+            if (a.bad.length) {
+                let lines = a.bad.slice(0, 5).join(', ') + (a.bad.length > 5 ? '…' : '');
+                parts.push(_('Check lines: %s').format(lines));
+            }
+            this.infoEl.className = 'zp-list-info' + ((a.dups || a.bad.length) ? ' warn' : '');
+            this.infoEl.textContent = parts.join(' · ');
+            if (msg)
+                { let m = E('div', { 'class': 'zp-list-msg' }); m.textContent = msg; this.infoEl.append(m); }   // msg holds user input: no HTML
+        },
+
+        // Add the entries found in raw (links, domains or IPs separated by spaces, commas or newlines)
+        // to the list text. No DOM: used by the dialog and by the quick add on the Host lists tab.
+        // -> { text, added: [ ], dup: [ ], bad: [ ] }
+        addEntries: function(text, raw) {
+            let have = this.analyze(text).seen;
+            let added = [], dup = [], bad = [];
+            // a domain list entry also covers its subdomains: "store.x.com" is already in via "x.com"
+            let covered = (n) => {
+                if (this.kind != 'domains')
+                    return have.has(n) ? n : null;
+                for (let d = n; d.includes('.'); d = d.slice(d.indexOf('.') + 1)) {
+                    if (have.has(d))
+                        return d;
+                }
+                return have.has(n.split('.').pop()) ? n.split('.').pop() : null;
+            };
+            raw.split(/[\s,;]+/).forEach(tok => {
+                if (tok === '')
+                    return;
+                let n = this.normEntry(tok);
+                let by = (n === null) ? null : covered(n);
+                if (n === null) {
+                    bad.push(tok);
+                } else if (by) {
+                    dup.push((by == n) ? n : n + ' (' + by + ')');
+                } else {
+                    have.add(n);
+                    added.push(n);
+                }
+            });
+            if (added.length) {
+                if (text !== '' && !text.endsWith('\n'))
+                    text += '\n';
+                text += added.join('\n') + '\n';
+            }
+            return { text: text, added: added, dup: dup, bad: bad };
+        },
+
+        // "Added: … · Already in the list: … · Not valid: …"
+        addSummary: function(r) {
+            let msg = [];
+            if (r.added.length)
+                msg.push(_('Added: %s').format(r.added.join(', ')));
+            if (r.dup.length)
+                msg.push(_('Already in the list: %s').format(r.dup.join(', ')));
+            if (r.bad.length)
+                msg.push(_('Not valid: %s').format(r.bad.join(', ')));
+            return msg.join(' · ');
+        },
+
+        handleQuickAdd: function() {
+            let raw = this.addEl.value.trim();
+            if (raw === '')
+                return;
+            let r = this.addEntries(this.textEl.value, raw);
+            if (r.added.length) {
+                this.textEl.value = r.text;
+                this.textEl.scrollTop = this.textEl.scrollHeight;
+            }
+            this.addEl.value = r.bad.join(' ');
+            this.addEl.focus();
+            this.updateInfo(this.addSummary(r));
+        },
+
+        handleTidy: function() {
+            let r = this.tidy(this.textEl.value);
+            this.textEl.value = r.text;
+            let msg = (r.removed || r.fixed)
+                ? _('Removed duplicates: %d, fixed entries: %d').format(r.removed, r.fixed)
+                : _('Nothing to tidy.');
+            this.updateInfo(msg);
+        },
+
         render: function(content) {
-            let descr = this.desc;
+            let descr = this.desc || '';
             if (this.aux)
                 descr += '<br />' + this.aux;
+
+            this.textEl = E('textarea', {
+                'id': 'widget.modal_content',
+                'class': 'cbi-input-textarea zp-mono',
+                'rows': this.rows,
+                'wrap': 'off',
+                'spellcheck': 'false',
+            }, content);
+            this.infoEl = null;
+
+            let body = [
+                descr ? E('div', { 'class': 'cbi-section-descr' }, descr) : E('span'),
+                E('div', { 'class': 'zp-path' }, this.file),
+            ];
+            if (this.kind) {
+                this.addEl = E('input', {
+                    'type': 'text',
+                    'class': 'cbi-input-text',
+                    'spellcheck': 'false',
+                    'autocomplete': 'off',
+                    'placeholder': (this.kind == 'ips')
+                        ? _('IP address or subnet, e.g. 34.217.90.52 or 128.199.0.0/16')
+                        : _('Paste a link or a domain, e.g. https://store.steampowered.com/app/730'),
+                    'keydown': (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); this.handleQuickAdd(); } },
+                });
+                this.infoEl = E('div', { 'class': 'zp-list-info' });
+                this.textEl.addEventListener('input', () => this.updateInfo());
+                body.push(
+                    E('div', { 'class': 'zp-quick-add' }, [
+                        this.addEl,
+                        E('button', {
+                            'class': 'btn cbi-button-add',
+                            'click': () => this.handleQuickAdd(),
+                        }, _('Add')),
+                    ]),
+                    (this.kind == 'domains')
+                        ? E('div', { 'class': 'zp-hint' },
+                            _('The domain is taken from the link and "www." is dropped. A domain also covers its subdomains.'))
+                        : E('span'),
+                );
+            }
+            body.push(E('p', {}, this.textEl));
+            if (this.infoEl) {
+                body.push(E('div', { 'class': 'zp-list-bar' }, [
+                    this.infoEl,
+                    E('button', {
+                        'class': 'btn',
+                        'click': () => this.handleTidy(),
+                    }, _('Tidy up')),
+                ]));
+            }
+
+            let save_btns = [
+                E('button', {
+                    'id': 'btn_save',
+                    'class': 'btn cbi-button-positive important',
+                    'click': ui.createHandlerFn(this, this.handleSaveAdv),
+                }, _('Save')),
+            ];
+            if (this.restart) {
+                save_btns.push(E('button', {
+                    'class': 'btn cbi-button-apply important',
+                    'click': ui.createHandlerFn(this, (ev) => this.handleSaveAdv(ev, true)),
+                }, _('Save and restart')));
+            }
+
             ui.showModal(this.title, [
-                E('div', { 'class': 'cbi-section' }, [
-                    E('div', { 'class': 'cbi-section-descr' }, descr),
-                    E('div', { 'class': 'cbi-section' },
-                        E('p', {},
-                            E('textarea', {
-                                'id': 'widget.modal_content',
-                                'class': 'cbi-input-textarea',
-                                'style': 'width:100% !important',
-                                'rows': this.rows,
-                                'wrap': 'off',
-                                'spellcheck': 'false',
-                            },
-                            content)
-                        )
-                    ),
-                ]),
-                E('div', { 'class': 'right' }, [
+                E('div', { 'class': 'cbi-section' }, body),
+                E('div', { 'class': 'zp-modal-foot' }, [
                     E('button', {
                         'class': 'btn',
                         'click': ui.hideModal,
                     }, _('Dismiss')),
-                    ' ',
-                    E('button', {
-                        'id': 'btn_save',
-                        'class': 'btn cbi-button-positive important',
-                        'click': ui.createHandlerFn(this, this.handleSaveAdv),
-                    }, _('Save')),
+                    E('div', {}, save_btns),
                 ]),
             ]);
+            this.updateInfo();
+            if (this.addEl)
+                this.addEl.focus();
         },
 
         writeAdv: async function(fileName, data, chunkSize = 8000)
@@ -574,7 +1392,7 @@ return baseclass.extend({
             return fs.stat(fileName);
         },
 
-        handleSaveAdv: async function(ev)
+        handleSaveAdv: async function(ev, restart = false)
         {
             let txt = document.getElementById('widget.modal_content');
             let value = txt.value.trim().replace(/\r\n/g, '\n');
@@ -583,7 +1401,12 @@ return baseclass.extend({
             }
             return this.writeAdv(this.file, value).then(async rc => {
                 txt.value = value;
-                ui.addNotification(null, E('p', _('Contents have been saved.')), 'info');
+                if (restart && this.restart) {
+                    await this.restart();
+                    ui.addNotification(null, E('p', _('Contents have been saved. The service was restarted.')), 'info');
+                } else {
+                    ui.addNotification(null, E('p', _('Contents have been saved.')), 'info');
+                }
                 if (this.callback) {
                     return this.callback(rc);
                 }
@@ -662,19 +1485,16 @@ return baseclass.extend({
         render: function(content) {
             ui.showModal(this.title, [
                 E('div', { 'class': 'cbi-section' }, [
-                    E('div', { 'class': 'cbi-section-descr' }, this.desc),
-                    E('div', { 'class': 'cbi-section' },
-                        E('p', {},
-                            E('textarea', {
-                                'id': 'widget.modal_content',
-                                'class': 'cbi-input-textarea',
-                                'style': 'width:100% !important',
-                                'rows': this.rows,
-                                'wrap': 'off',
-                                'spellcheck': 'false',
-                            },
-                            content)
-                        )
+                    this.desc ? E('div', { 'class': 'cbi-section-descr' }, this.desc) : '',
+                    E('p', {},
+                        E('textarea', {
+                            'id': 'widget.modal_content',
+                            'class': 'cbi-input-textarea zp-mono',
+                            'rows': this.rows,
+                            'wrap': 'off',
+                            'spellcheck': 'false',
+                        },
+                        content)
                     ),
                 ]),
                 E('div', { 'class': 'right' }, [

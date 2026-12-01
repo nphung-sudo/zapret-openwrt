@@ -566,5 +566,14 @@ if [ "$opt_update" != "" ]; then
 		echo "ERROR: Failed to install package $ZAP_PKG_LUCI_FN"
 		return 247
 	fi
+	# optional translations (luci-i18n-<name>-<lang>); a failure here is not fatal
+	for ZAP_PKG_I18N_FN in $( find "$ZAP_PKG_DIR" -maxdepth 1 -type f -name "luci-i18n-${ZAPRET_CFG_NAME}-*.${ZAP_PKG_EXT}" ); do
+		echo "Install translation $ZAP_PKG_I18N_FN ..."
+		if [ "$PKG_MGR" != "apk" ]; then
+			opkg install --force-reinstall "$ZAP_PKG_I18N_FN" || echo "WARNING: Failed to install $ZAP_PKG_I18N_FN"
+		else
+			apk add --allow-untrusted --upgrade --force-non-repository "$ZAP_PKG_I18N_FN" || echo "WARNING: Failed to install $ZAP_PKG_I18N_FN"
+		fi
+	done
 	echo "RESULT: (+) Packages from $ZAP_PKG_ZIP_NAME successfully installed!"
 fi

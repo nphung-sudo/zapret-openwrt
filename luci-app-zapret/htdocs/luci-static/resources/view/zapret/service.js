@@ -5,58 +5,45 @@
 'require ui';
 'require view';
 'require view.zapret.tools as tools';
-'require view.zapret.diagnost as diagnost';
-'require view.zapret.updater as updater';
 
-const btn_style_neutral  = 'btn';
-const btn_style_action   = 'btn cbi-button-action';
-const btn_style_positive = 'btn cbi-button-save important';
-const btn_style_negative = 'btn cbi-button-reset important';
-const btn_style_warning  = 'btn cbi-button-negative';
-const btn_style_success  = 'btn cbi-button-success important';
+// Overview page: read-only. Status, counters, running configuration, things worth a look and
+// recent events. Every action lives on the Settings page (Control tab) and the Strategy page.
+
+const LOG_EVERY = 5;   // read the system log on every 5th poll (15 s)
 
 return view.extend({
     POLL: new tools.POLLER( { } ),
-    
-    get_svc_buttons: function(elems = { }) {
-        return {
-            "enable"  : elems.btn_enable  || document.getElementById('btn_enable'),
-            "disable" : elems.btn_disable || document.getElementById('btn_disable'),
-            "start"   : elems.btn_start   || document.getElementById('btn_start'),
-            "restart" : elems.btn_restart || document.getElementById('btn_restart'),
-            "stop"    : elems.btn_stop    || document.getElementById('btn_stop'),
-            "reset"   : elems.btn_reset   || document.getElementById('btn_reset'),
-            "diag"    : elems.btn_diag    || document.getElementById('btn_diag'),
-            "update"  : elems.btn_update  || document.getElementById('btn_update'),
-        };
-    },
-    
-    disableButtons: function(flag, button, elems = { }) {
-        let error_code = 0;
-        if (Number.isInteger(button) && button < 0) {
-            error_code = button;
-        }
-        let btn = this.get_svc_buttons(elems);
-        btn.enable.disabled  = flag;
-        btn.disable.disabled = flag;
-        btn.start.disabled   = flag;
-        btn.restart.disabled = flag;
-        btn.stop.disabled    = flag;
-        btn.reset.disabled   = (error_code == 0) ? flag : false;
-        btn.update.disabled  = (error_code == 0) ? flag : false;
-    },
 
-    getAppStatus: function()
+    // full = true on page load: also read the things that do not change while the page is open
+    // (package list, arch, host counts). The periodic poll only asks ubus + ps,
+    // so the router does not run opkg/apk every few seconds.
+    getAppStatus: function(full = true)
     {
-        return tools.promiseAllDict({
+        let req = {
             svc_boot   : tools.getInitState(tools.appName),
-            svc_en     : fs.exec(tools.execPath, [ 'enabled' ]),
             svc_info   : tools.getSvcInfo(),
             proc_list  : fs.exec('/bin/busybox', [ 'ps' ]),
-            pkg_dict   : tools.getPackageDict(),
-            strat_list : tools.getStratList(),
-            sys_info   : fs.exec('/bin/cat', [ '/etc/openwrt_release' ]),
             uci_data   : uci.load(tools.appName),
+        };
+        if (full || !this.static_data) {
+            req.pkg_dict    = tools.getPackageDict();
+            req.sys_info    = fs.exec('/bin/cat', [ '/etc/openwrt_release' ]);
+            req.host_counts = tools.getHostCounts();
+        }
+        return tools.promiseAllDict(req).then(data => {
+            if (!data) {
+                return data;
+            }
+            if (req.pkg_dict) {
+                this.static_data = {
+                    pkg_dict    : data.pkg_dict,
+                    sys_info    : data.sys_info,
+                    host_counts : data.host_counts,
+                };
+            } else {
+                Object.assign(data, this.static_data);
+            }
+            return data;
         }).catch(e => {
             ui.addNotification(null, E('p', _('Unable to execute or read contents')
                 + ': %s [ %s | %s | %s ]'.format(
@@ -65,238 +52,128 @@ return view.extend({
         });
     },
 
-    setAppStatus: function(data, elems = { }, force_app_status = 0)
+    setAppStatus: function(data, elems = { })
     {
         tools.execDefferedAction();
         let cfg = uci.get(tools.appName, 'config');
+        let fail = (msg) => {
+            let elem_status = elems.status || document.getElementById('status');
+            if (elem_status) {
+                elem_status.innerHTML = tools.makeStatusString(null, '', null);
+            }
+            if (msg) {
+                ui.addNotification(null, E('p', msg));
+            }
+            this.POLL.running = false;
+        };
         if (!data || cfg == null || typeof(cfg) !== 'object') {
-            let elem_status = elems.status || document.getElementById("status");
-            elem_status.innerHTML = tools.makeStatusString(null, '', '');
-            ui.addNotification(null, E('p', _('Unable to read the contents') + ': setAppStatus()'));
-            this.disableButtons(true, -1, elems);
-            return;
+            return fail(_('Unable to read the contents') + ': setAppStatus()');
         }
-        let svc_boot = data.svc_boot ? true : false;
-        this.nfqws_strat_list = data.strat_list;
-        this.pkg_arch = tools.getConfigPar(data.sys_info.stdout, 'DISTRIB_ARCH', 'unknown');
-        //console.log('svc_en: ' + data.svc_en.code + '  poll.running = ' + this.POLL.running);
-        let svc_en = (data.svc_en.code == 0) ? true : false;
-        
         if (typeof(data.svc_info) !== 'object') {
-            ui.addNotification(null, E('p', _('Unable to read the service info') + ': setAppStatus()'));
-            this.disableButtons(true, -1, elems);
-            return;
+            return fail(_('Unable to read the service info') + ': setAppStatus()');
         }
         if (data.proc_list.code != 0) {
-            ui.addNotification(null, E('p', _('Unable to read process list') + ': setAppStatus()'));
-            this.disableButtons(true, -1, elems);
-            return;
+            return fail(_('Unable to read process list') + ': setAppStatus()');
         }
-        if (!data.pkg_dict) {
-            ui.addNotification(null, E('p', _('Unable to enumerate installed packages') + ': getPackageDict()'));
-            this.disableButtons(true, -1, elems);
-            return;
-        }
-        let svcinfo;
-        if (force_app_status) {
-            svcinfo = force_app_status;
-        } else {
-            svcinfo = tools.decode_svc_info(svc_en, data.svc_info, data.proc_list, cfg);
-        }
-        let btn = this.get_svc_buttons(elems);
-        btn.reset.disabled = false;
-        btn.update.disabled = false;
-
+        this.pkg_arch = tools.getConfigPar(data.sys_info?.stdout || '', 'DISTRIB_ARCH', 'unknown');
+        let svcinfo = tools.decode_svc_info(data.svc_boot ? true : false, data.svc_info, data.proc_list, cfg);
         if (Number.isInteger(svcinfo)) {
-            ui.addNotification(null, E('p', _('Error')
-                + ' %s: return code = %s'.format('decode_svc_info', svcinfo + ' ')));
-            this.disableButtons(true, -1, elems);
-        } else {
-            btn.enable.disabled  = (svc_en) ? true : false;
-            btn.disable.disabled = (svc_en) ? false : true;
-            if (!svcinfo.dmn.inited) {
-                btn.start.disabled = false;
-                btn.restart.disabled = true;
-                btn.stop.disabled = true;
-            } else {
-                btn.start.disabled = true;
-                btn.restart.disabled = false;
-                btn.stop.disabled = false;
-            }
+            return fail(_('Error') + ' %s: return code = %s'.format('decode_svc_info', svcinfo + ' '));
         }
-        let elem_status = elems.status || document.getElementById("status");
-        elem_status.innerHTML = tools.makeStatusString(svcinfo, this.pkg_arch, '');
-        this.POLL.running = false;
+        let pids = (svcinfo && svcinfo.dmn) ? svcinfo.dmn.pids : [ ];
+        return tools.getStats(pids).then(stats => {
+            this.renderDash(svcinfo, cfg, stats, data.host_counts, elems);
+        }).finally(() => {
+            this.POLL.running = false;
+        });
     },
 
-    serviceActionEx: async function(action, button, args = [ ], hide_modal = false)
+    // packets/s from the queue counter of two polls in a row, plus a short history for the chart
+    updateRate: function(stats)
     {
-        let btn = document.getElementById(button);
-        if (btn?.create_args) {
-            args = btn.create_args();
-            console.log('serviceActionEx: btn.args = '+JSON.stringify(args));
+        let now = Date.now();
+        if (!stats?.queue) {
+            this.rate = null;
+            this.last_q = null;
+            return;
         }
-        if (action == 'reset') {
-            hide_modal = true;
-        }
-        await this.POLL.stopAndWait();
-        this.disableButtons(true, btn);
-        //console.log('serviceActionEx: poll.running = '+this.POLL.running);
-        try {
-            if (action == 'start' || action == 'restart') {
-                let apply_exec = tools.checkUnsavedChanges();
-                if (apply_exec) {
-                    ui.changes.apply(true);  // apply_rollback
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-                    tools.setDefferedAction(action, null, true);
-                    return;
+        if (this.last_q && stats.queue.packets >= this.last_q.packets) {
+            let dt = (now - this.last_q.t) / 1000;
+            if (dt > 0.5) {
+                this.rate = (stats.queue.packets - this.last_q.packets) / dt;
+                this.history.push(this.rate);
+                if (this.history.length > 40) {
+                    this.history.shift();
                 }
             }
-            await tools.serviceActionEx(action, args, false);
-            if (hide_modal) {
-                ui.hideModal();
-            }
-        } catch(e) { 
-            //ui.addNotification(null, E('p', 'Error: ' + e.message));
         }
-    },
-    
-    serviceActionExCallback: function(btn, result, error)
-    {
-        //console.log('serviceActionExCallback: poll.active = '+this.POLL.active);
-        this.POLL.start(150);
+        this.last_q = { packets: stats.queue.packets, t: now };
     },
 
-    createServiceHandlerFn: function(action, btn_name)
+    renderDash: function(svcinfo, cfg, stats, host_counts, elems = { })
     {
-        let opt = { keepDisabled: true, callback: this.serviceActionExCallback };
-        return tools.createHandlerFnEx(this, 'serviceActionEx', opt, action, btn_name);
+        this.updateRate(stats);
+        let hero = tools.makeHero(svcinfo, cfg, stats);
+        let elem_hero = elems.hero || document.getElementById('zp_hero');
+        if (elem_hero) {
+            elem_hero.innerHTML = `<span class="zp-dot ${hero.cls}"></span>`
+                + `<div><div class="zp-hero-title">${hero.title}</div><div class="zp-hero-sub">${hero.sub}</div></div>`;
+        }
+        let elem_status = elems.status || document.getElementById('status');
+        elem_status.innerHTML = tools.makeStatusString(svcinfo, this.pkg_arch, cfg, stats, {
+            rate         : this.rate,
+            history      : this.history,
+            hosts        : host_counts?.hosts,
+            auto_hosts   : host_counts?.auto_hosts,
+            version      : this.version,
+            ver_mismatch : this.ver_mismatch,
+        });
+    },
+
+    // Recent zapret events from the system log
+    renderLog: function(entries, elem = null)
+    {
+        elem = elem || this.events_el || document.getElementById('zp_events');
+        if (!elem) {
+            return;
+        }
+        if (entries == null) {
+            elem.innerHTML = '<div class="zp-dim">' + _('The system log could not be read.') + '</div>';
+            return;
+        }
+        if (!entries.length) {
+            elem.innerHTML = '<div class="zp-dim">' + _('No zapret events in the system log yet.') + '</div>';
+            return;
+        }
+        elem.innerHTML = '<ul class="zp-events">' + entries.map(e => {
+            let lvl = /^(err|crit|alert|emerg)$/.test(e.level) ? 'err' : (e.level === 'warn' ? 'warn' : '');
+            return `<li class="${lvl}"><span class="zp-ev-time">${tools.escapeHtml(e.time)}</span>`
+                + `<span class="zp-ev-text">${tools.escapeHtml(e.text)}</span></li>`;
+        }).join('') + '</ul>';
+    },
+
+    refreshLog: function()
+    {
+        return tools.getRecentLog(12).then(entries => this.renderLog(entries));
     },
 
     statusPoll: function()
     {
-        if (tools.isModalActive()) {
+        if (tools.isModalActive() || document.hidden) {
             this.POLL.running = false;
-            return;  // not update page when any modal dialog is active
+            return;  // not update page when any modal dialog is active or the tab is in the background
         }
-        this.getAppStatus().then(
+        if (this.POLL.ticks % LOG_EVERY === 0) {
+            this.refreshLog();
+        }
+        return this.getAppStatus(false).then(
             L.bind(this.setAppStatus, this)
         );
-    },
-
-    dialogResetCfg: function(ev)
-    {
-        if (tools.checkUnsavedChanges()) {
-            ui.addNotification(null, E('p', _('You have unapplied changes')));
-            return;
-        }
-        ev.target.blur();
-
-        let reset_base = E('label', [
-            E('input', { type: 'checkbox', id: 'cfg_reset_base',  checked: true }),
-            ' ', _('Restore all base settings')
-        ]);
-        
-        let reset_ipset = E('label', [
-            E('input', { type: 'checkbox', id: 'cfg_reset_ipset',  checked: true }),
-            ' ', _('Restore ipset configs')
-        ]);
-
-        let set_autohostlist = E('label', [
-            E('input', { type: 'checkbox', id: 'cfg_autohostlist',  checked: true }),
-            ' ', _('Set AutoHostList mode')
-        ]);
-
-        let erase_autohostlist = E('label', [
-            E('input', { type: 'checkbox', id: 'cfg_erase_autohostlist' }),
-            ' ', _('Erase AutoHostList (ipset)')
-        ]);
-
-        let enable_custom_d = E('label', [
-            E('input', { type: 'checkbox', id: 'cfg_enable_custom_d' }),
-            ' ', _('Enable use  custom.d scripts')
-        ]);
-
-        let strat_list = [ ];
-        strat_list.push( E('option', { value: 'strat__skip__' }, [ 'not change' ] ) );
-        for (let id = 0; id < this.nfqws_strat_list.length; id++) {
-            let strat = '' + this.nfqws_strat_list[id];
-            strat_list.push( E('option', { value: 'strat_' + id }, [ strat ] ) );
-        }
-        let label_nfqws = (tools.appName == 'zapret2') ? _('NFQWS2_OPT strategy: ') : _('NFQWS_OPT strategy: ');
-        let nfqws_strat = E('label', [
-            label_nfqws,
-            E('select', { id: 'cfg_nfqws_strat' }, strat_list)
-        ]);
-
-        let cancel_button = E('button', {
-            'class': btn_style_neutral,
-            'click': ui.hideModal,
-            'class': btn_style_warning,
-        }, _('Cancel'));
-
-        let resetcfg_btn = E('button', {
-            'id': 'resetcfg_btn',
-            'name': 'resetcfg_btn',
-            'class': btn_style_action,
-        }, _('Reset settings'));
-        resetcfg_btn.create_args = () => {
-            let opt_flags = '';
-            if (document.getElementById('cfg_reset_base').checked == false) {
-                opt_flags += '(skip_base)';
-            };
-            if (document.getElementById('cfg_reset_ipset').checked) {
-                opt_flags += '(reset_ipset)';
-            };
-            if (document.getElementById('cfg_autohostlist').checked) {
-                opt_flags += '(set_mode_autohostlist)';
-            };
-            if (document.getElementById('cfg_erase_autohostlist').checked) {
-                opt_flags += '(erase_autohostlist)';
-            };
-            if (document.getElementById('cfg_enable_custom_d').checked) {
-                opt_flags += '(enable_custom_d)';
-            };
-            let sel_strat = document.getElementById('cfg_nfqws_strat');
-            let opt_strat = sel_strat.options[sel_strat.selectedIndex].text;
-            if (opt_strat == 'not change') {
-                opt_strat = '-';
-            }
-            opt_flags += '(sync)';
-            return [ opt_flags, opt_strat ];
-        };
-        resetcfg_btn.onclick = this.createServiceHandlerFn('reset', 'resetcfg_btn');
-
-        ui.showModal(_('Reset settings to default'), [
-            E('div', { 'class': 'cbi-section' }, [
-                reset_base,
-                E('br'), E('br'),
-                reset_ipset,
-                E('br'), E('br'),
-                set_autohostlist,
-                E('br'), E('br'),
-                erase_autohostlist,
-                E('br'), E('br'),
-                enable_custom_d,
-                E('br'), E('br'),
-                nfqws_strat,
-                E('br'), E('br')
-            ]),
-            E('div', { 'style': 'display:flex; justify-content:space-between; align-items:center; margin-top:1px;' }, [
-                E('div', { 'class': 'left' }, [
-                    resetcfg_btn,
-                ]),
-                E('div', { 'class': 'right' }, [
-                    cancel_button,
-                ]),
-            ]),
-        ]);
     },
 
     load: function()
     {
         return tools.baseLoad(this, (data) => {
-            //console.log('SYS FEATURES: '+JSON.stringify(data.sys_feat));
             tools.load_feat_env();
             return this.getAppStatus();
         });
@@ -307,133 +184,71 @@ return view.extend({
         if (!data) {
             return;
         }
-        let cfg = uci.get(tools.appName, 'config');
-
         let pkgdict = data.pkg_dict;
         if (pkgdict == null) {
             ui.addNotification(null, E('p', _('Unable to enumerate installed packages') + ': render()'));
             return;
         }
 
-        let status_string = E('div', {
-            'id'   : 'status',
-            'name' : 'status',
-            'class': 'cbi-section-node',
-        });
+        let pkg_ver = pkgdict[tools.appName];
+        this.version = (pkg_ver === undefined || pkg_ver == '')
+            ? _('unknown version')
+            : 'v' + pkg_ver.replace(/-r1$/, '');
+        this.ver_mismatch = (pkg_ver != pkgdict['luci-app-'+tools.appName])
+            ? 'v' + pkgdict['luci-app-'+tools.appName] : null;
+        this.history = [ ];
+        this.rate = null;
+        this.last_q = null;
 
-        let layout = E('div', { 'class': 'cbi-section-node' });
+        let status_string = E('div', { 'id': 'status', 'name': 'status', 'class': 'zp-dash' });
+        let hero_info = E('div', { 'id': 'zp_hero', 'class': 'zp-hero-info' });
+        let events = E('div', { 'id': 'zp_events' }, E('em', { 'class': 'spinning' }, _('Loading')));
+        this.events_el = events;   // not in the document yet on the first render
 
-        function layout_append(title, descr, elems) {
-            descr = (descr) ? E('div', { 'class': 'cbi-value-description' }, descr) : '';
-            let elist = elems;
-            let elem_list = [ ];
-            for (let i = 0; i < elist.length; i++) {
-                elem_list.push(elist[i]);
-                elem_list.push(' ');
-            }
-            let vlist = [ E('div', {}, elem_list ) ];
-            for (let i = 0; i < elist.length; i++) {
-                let input = E('input', {
-                    'id'  : elist[i].id + '_hidden',
-                    'type': 'hidden',
-                });
-                vlist.push(input);
-            }
-            let elem_name = (elist.length == 1) ? elist[0].id + '_hidden' : null;
-            layout.append(
-                E('div', { 'class': 'cbi-value' }, [
-                    E('label', { 'class': 'cbi-value-title', 'for': elem_name }, title),
-                    E('div', { 'class': 'cbi-value-field' }, vlist),
-                ])
-            );
-        }
+        const page = (p) => L.url('admin', 'services', tools.appName, p);
+        let cfg = uci.get(tools.appName, 'config') || { };
+        let log_link = (tools.cfgStr(cfg, 'DAEMON_LOG_ENABLE') === '1')
+            ? E('a', { 'href': page('dmnlog') }, _('Daemon log') + ' →')
+            : E('span', { 'class': 'zp-dim' }, _('Detailed nfqws log: turn on "Write daemon logs" in Settings.'));
 
-        let create_btn = function(name, _class, locname) {
-            return E('button', {
-                'id'   : name,
-                'name' : name,
-                'class': _class,
-            }, locname);
-        };
-        
-        let btn_enable      = create_btn('btn_enable',  btn_style_success, _('Enable'));
-        btn_enable.onclick  = this.createServiceHandlerFn('enable', 'btn_enable');
-        let btn_disable     = create_btn('btn_disable', btn_style_warning, _('Disable'));
-        btn_disable.onclick = this.createServiceHandlerFn('disable', 'btn_disable');
-        layout_append(_('Service autorun control'), null, [ btn_enable, btn_disable ] );
+        this.setAppStatus(data, { status: status_string, hero: hero_info });
+        this.refreshLog();
 
-        let btn_start       = create_btn('btn_start',   btn_style_action, _('Start'));
-        btn_start.onclick   = this.createServiceHandlerFn('start', 'btn_start');
-        let btn_restart     = create_btn('btn_restart', btn_style_action, _('Restart'));
-        btn_restart.onclick = this.createServiceHandlerFn('restart', 'btn_restart');
-        let btn_stop        = create_btn('btn_stop',    btn_style_warning, _('Stop'));
-        btn_stop.onclick    = this.createServiceHandlerFn('stop', 'btn_stop');
-        layout_append(_('Service daemons control'), null, [ btn_start, btn_restart, btn_stop ] );
-
-        let btn_reset       = create_btn('btn_reset', btn_style_action, _('Reset settings'));
-        btn_reset.onclick   = L.bind(this.dialogResetCfg, this);
-        layout_append(_('Reset settings to default'), null, [ btn_reset ] );
-
-        let btn_diag        = create_btn('btn_diag',  btn_style_action, _('Diagnostics'));
-        btn_diag.onclick    = ui.createHandlerFn(this, () => { diagnost.openDiagnostDialog(this.pkg_arch) });
-        layout_append('Diagnostic tools', null, [ btn_diag ] );
-
-        let btn_update      = create_btn('btn_update',  btn_style_action, _('Upgrade…'));
-        btn_update.onclick  = ui.createHandlerFn(this, () => { updater.openUpdateDialog(this.pkg_arch) });
-        layout_append(_('Upgrading the package'), null, [ btn_update ] );
-
-        let elems = {
-            "status": status_string,
-            "btn_enable": btn_enable,
-            "btn_disable": btn_disable,
-            "btn_start": btn_start,
-            "btn_restart": btn_restart,
-            "btn_stop": btn_stop,
-            "btn_reset": btn_reset,
-            "btn_diag": btn_diag,
-            "btn_update": btn_update,
-        };
-        this.setAppStatus(data, elems);
-
+        // 3 s is enough for a status page; each step is ubus + ps + one cat of /proc files
         this.POLL.mode = 1;
-        this.POLL.init( L.bind(this.statusPoll, this), 2000 );  // interval 2 sec
-        this.POLL.start(500);  // first step after 500 ms
+        this.POLL.init( L.bind(this.statusPoll, this), 3000 );
+        this.POLL.start(1000);   // second sample after 1 s, so the packet rate shows up quickly
 
-        let page_title = tools.AppName;
-        page_title += ' &nbsp ';
-        if (pkgdict[tools.appName] === undefined || pkgdict[tools.appName] == '') {
-            page_title += 'unknown version';
-        } else {
-            page_title += 'v' + pkgdict[tools.appName];
-            page_title = page_title.replace(/-r1$/, '');
-        }
-        let aux1 = E('em');
-        let aux2 = E('em');
-        if (pkgdict[tools.appName] != pkgdict['luci-app-'+tools.appName]) {
-            let errtxt = 'LuCI APP v' + pkgdict['luci-app-'+tools.appName] + ' [ incorrect version! ]';
-            aux1 = E('div', { 'class': 'label-status error' }, errtxt);
-            aux2 = E('div', { }, '&nbsp');
-        }
-        
         let url1 = 'https://github.com/bol-van/'+tools.appName;
         let url2 = 'https://github.com/nphung-sudo/zapret-openwrt';
 
         return E([
-            E('h2', { 'class': 'fade-in' }, page_title),
-            aux1,
-            aux2,
-            E('div', { 'class': 'cbi-section-descr fade-in' },
-                E('a', { 'href': url1, 'target': '_blank' }, url1),
-            ),
-            E('div', { 'class': 'cbi-section-descr fade-in' },
-                E('a', { 'href': url2, 'target': '_blank' }, url2),
-            ),
-            E('div', { 'class': 'cbi-section fade-in' }, [
-                status_string,
+            E('div', { 'class': 'zp-header fade-in' }, [
+                E('h2', {}, tools.AppName),
+                E('span', { 'class': 'zp-ver' }, this.version),
+                E('span', { 'class': 'zp-links' }, [
+                    E('a', { 'href': url1, 'target': '_blank', 'rel': 'noopener' }, 'bol-van/' + tools.appName),
+                    E('a', { 'href': url2, 'target': '_blank', 'rel': 'noopener' }, 'nphung-sudo/zapret-openwrt'),
+                ]),
             ]),
-            E('div', { 'class': 'cbi-section fade-in' },
-                layout
-            ),
+            E('div', { 'class': 'cbi-section zp-hero fade-in' }, [
+                hero_info,
+                E('div', { 'class': 'zp-hero-links' }, [
+                    E('a', { 'class': 'btn', 'href': page('strategy') }, _('Strategy')),
+                    E('a', { 'class': 'btn', 'href': page('settings') }, _('Settings')),
+                ]),
+            ]),
+            E('div', { 'class': 'fade-in' }, [ status_string ]),
+            E('div', { 'class': 'zp-panel zp-events-panel fade-in' }, [
+                E('div', { 'class': 'zp-panel-head' }, [
+                    E('div', { 'class': 'zp-panel-title' }, _('Recent events')),
+                    E('div', { 'class': 'zp-panel-tools' }, [
+                        log_link,
+                        E('button', { 'class': 'btn', 'type': 'button', 'click': () => this.refreshLog() }, _('Refresh')),
+                    ]),
+                ]),
+                events,
+            ]),
         ]);
     },
 
