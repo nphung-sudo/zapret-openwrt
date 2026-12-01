@@ -17,6 +17,8 @@
 				"/usr/bin/apk*": [ "exec" ],
 				"/usr/bin/find*": [ "exec" ],
 				"/opt/zapret2/restore-def-cfg.sh*": [ "exec" ],
+				"/opt/zapret2/apply-strat.sh*": [ "exec" ],
+				"/sbin/logread*": [ "exec" ],
 				"/opt/zapret2/script-exec.sh*": [ "exec" ],
 				"/opt/zapret2/update-pkg.sh*": [ "exec" ],
 				"/opt/zapret2/sync_config.sh*": [ "exec" ]

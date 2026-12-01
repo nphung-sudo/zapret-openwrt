@@ -273,6 +273,9 @@ jobs:
         working-directory: ${{ env.SDKDIR }}
         run: |
           make defconfig
+          # Vietnamese UI: builds luci-i18n-<app>-vi from luci-app-*/po/vi
+          grep -q '^CONFIG_LUCI_LANG_vi=y' .config || echo 'CONFIG_LUCI_LANG_vi=y' >> .config
+          make defconfig
           sed -i 's/CONFIG_LUCI_JSMIN=y/CONFIG_LUCI_JSMIN=n/g' .config
           sed -i 's/CONFIG_LUCI_CSSTIDY=y/CONFIG_LUCI_CSSTIDY=n/g' .config
           grep -q '^CONFIG_LUCI_CSSTIDY=' .config || echo 'CONFIG_LUCI_CSSTIDY=n' >> .config
@@ -389,6 +392,11 @@ jobs:
           LUCI_APK=$( find . -type f -path "*/zapret,apk,*/luci-app-zapret*.apk" -print | head -n 1 )
           find ./sorted -mindepth 1 -maxdepth 1 -type d -exec cp -f "$LUCI_IPK" "{}/" \;
           find ./sorted -mindepth 2 -maxdepth 2 -type d -name "apk" -exec cp -f "$LUCI_APK" "{}/" \;
+          # translations (luci-i18n-*-vi) are arch-independent like the LuCI app: ship them in every zip
+          I18N_IPK=$( find . -type f -path "*/zapret,ipk,*/luci-i18n-zapret*.ipk" -print | head -n 1 )
+          I18N_APK=$( find . -type f -path "*/zapret,apk,*/luci-i18n-zapret*.apk" -print | head -n 1 )
+          [ -n "$I18N_IPK" ] && find ./sorted -mindepth 1 -maxdepth 1 -type d -exec cp -f "$I18N_IPK" "{}/" \;
+          [ -n "$I18N_APK" ] && find ./sorted -mindepth 2 -maxdepth 2 -type d -name "apk" -exec cp -f "$I18N_APK" "{}/" \;
           mkdir -p public
           find ./sorted -mindepth 1 -maxdepth 1 -type d -exec sh -c '7z a ./public/zapret2_v${PKGVER}_$(basename "{}" | cut -d, -f3).zip {}/*' \;
           ls -lh ./public/*.zip

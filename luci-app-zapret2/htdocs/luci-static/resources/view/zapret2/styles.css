@@ -1,8 +1,483 @@
+/* Shared styles for the zapret LuCI pages.
+   Neutral colors use semi-transparent gray so they work on light and dark themes. */
+
 textarea, .cbi-value textarea
 {
     white-space: pre;
     overflow-x: auto;
     font-family: monospace;
     pointer-events: auto !important;
-    user-select: text !important;    
+    user-select: text !important;
+}
+
+/* Status badges */
+.label-status {
+    display: inline-block;
+    margin: 0 2px 0 0 !important;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: .85em;
+    font-weight: bold;
+    line-height: 1.5;
+    color: #fff !important;
+}
+.starting { background-color: #b08f00 !important; }
+.running  { background-color: #2ea256 !important; }
+.updating { background-color: #1e82ff !important; }
+.stopped  { background-color: #8a8a8a !important; }
+.error    { background-color: #e5484d !important; }
+
+/* Page header */
+.zp-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25em .75em;
+    margin-bottom: .25em;
+}
+.zp-header h2 { margin: 0; }
+.zp-ver {
+    font-size: .9em;
+    opacity: .7;
+}
+.zp-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25em 1.25em;
+    font-size: .9em;
+    margin-bottom: .5em;
+}
+
+/* Dashboard: hero */
+.zp-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+}
+.zp-hero-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+.zp-hero-title { font-size: 1.35em; font-weight: 700; line-height: 1.2; }
+.zp-hero-sub { margin-top: 3px; font-size: .9em; opacity: .75; }
+.zp-dot {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #8a8a8a;
+}
+.zp-dot.running  { background: #2ea256; box-shadow: 0 0 0 5px rgba(46, 162, 86, .18); }
+.zp-dot.starting { background: #d9a400; box-shadow: 0 0 0 5px rgba(217, 164, 0, .18); }
+.zp-dot.stopped  { background: #8a8a8a; }
+
+/* Dashboard: number tiles */
+.zp-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin: 0 0 12px;
+}
+.zp-tile {
+    position: relative;
+    min-width: 0;
+    padding: 12px 14px 10px;
+    border: 1px solid rgba(128, 128, 128, .25);
+    border-radius: 8px;
+    background: rgba(128, 128, 128, .06);
+    overflow: hidden;
+}
+.zp-tile-label {
+    font-size: .76em;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    opacity: .7;
+}
+.zp-tile-value {
+    margin-top: 2px;
+    font-size: 1.7em;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.zp-tile-sub {
+    margin-top: 2px;
+    font-size: .8em;
+    opacity: .7;
+    word-break: break-word;
+}
+.zp-spark {
+    display: block;
+    width: 100%;
+    height: 32px;
+    margin-top: 6px;
+}
+.zp-spark .line { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .8; vector-effect: non-scaling-stroke; }
+.zp-spark .fill { fill: currentColor; stroke: none; opacity: .08; }
+.zp-dim { opacity: .5; }
+
+/* Dashboard: running config + checks */
+.zp-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 12px;
+}
+.zp-panel {
+    min-width: 0;
+    padding: 12px 16px;
+    border: 1px solid rgba(128, 128, 128, .25);
+    border-radius: 8px;
+}
+.zp-panel-title { margin-bottom: 8px; font-weight: 600; }
+.zp-kv {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 0;
+    font-size: .92em;
+}
+.zp-kv dt { opacity: .7; }
+.zp-kv dd { margin: 0; min-width: 0; word-break: break-word; }
+.zp-checks { margin: 0; padding: 0; list-style: none; font-size: .92em; }
+.zp-checks li {
+    position: relative;
+    padding: 6px 0 6px 22px;
+    border-bottom: 1px solid rgba(128, 128, 128, .15);
+}
+.zp-checks li:last-child { border-bottom: 0; }
+.zp-checks li::before {
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 16px;
+    text-align: center;
+    font-weight: 700;
+}
+.zp-checks li.ok::before   { content: "✓"; color: #2ea256; }
+.zp-checks li.info::before { content: "i"; color: #1e82ff; }
+.zp-checks li.warn::before { content: "!"; color: #d9a400; }
+.zp-checks li.err::before  { content: "×"; color: #e5484d; }
+
+/* Action rows on the service page */
+.zp-actions { margin-top: .25em; }
+.zp-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5em 1em;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, .2);
+}
+.zp-action-row:last-child { border-bottom: 0; }
+.zp-action-title {
+    flex: 0 0 240px;
+    font-weight: 600;
+}
+.zp-action-title small {
+    display: block;
+    margin-top: 2px;
+    font-weight: normal;
+    opacity: .7;
+}
+.zp-action-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+@media (max-width: 640px) {
+    .zp-action-title { flex-basis: 100%; }
+}
+
+/* Dialogs */
+.zp-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: .5em 0 1em;
+}
+.zp-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+}
+.zp-opt input { margin-top: 3px; }
+.zp-opt small {
+    display: block;
+    opacity: .7;
+}
+.zp-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: .75em;
+}
+.zp-field label { font-weight: 600; }
+.zp-modal-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+.zp-modal-foot > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Notes */
+.zp-note {
+    margin: .5em 0 1em;
+    padding: 8px 12px;
+    border-left: 3px solid #1e82ff;
+    border-radius: 3px;
+    background: rgba(30, 130, 255, .08);
+}
+.zp-note.warn {
+    border-left-color: #d9a400;
+    background: rgba(217, 164, 0, .1);
+}
+
+/* Monospace areas */
+.zp-mono, .zp-log {
+    width: 100% !important;
+    font-family: monospace;
+}
+.zp-log { font-size: 12px; }
+.zp-path {
+    font-family: monospace;
+    font-size: .9em;
+    opacity: .8;
+    word-break: break-all;
+}
+
+/* Sub-headings inside settings tabs */
+.zp-subhead {
+    margin: .75em 0 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(128, 128, 128, .3);
+    font-weight: 600;
+}
+.cbi-value:has(.zp-subhead) > .cbi-value-title { display: none; }
+.cbi-value:has(.zp-subhead) > .cbi-value-field {
+    width: 100%;
+    margin-left: 0;
+}
+
+/* Log viewer */
+.zp-log-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: .5em 0;
+}
+
+/* List editor (domains / IPs) */
+.zp-quick-add {
+    display: flex;
+    gap: 6px;
+    margin: .75em 0 .25em;
+}
+.zp-quick-add input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto !important;
+}
+.zp-hint {
+    font-size: .85em;
+    opacity: .7;
+}
+.zp-list-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px 12px;
+}
+.zp-list-info {
+    font-size: .9em;
+    opacity: .85;
+}
+.zp-list-info.warn { color: #d9a400; opacity: 1; }
+.zp-list-msg {
+    margin-top: 2px;
+    color: inherit;
+    opacity: .9;
+    word-break: break-word;
+}
+
+/* Full-width blocks inside form sections (control panel, preset picker) */
+.cbi-value:has(.zp-full) > .cbi-value-title { display: none; }
+.cbi-value:has(.zp-full) > .cbi-value-field {
+    width: 100%;
+    margin-left: 0;
+}
+.zp-full { width: 100%; }
+.zp-ctl-state { display: inline-block; margin-left: 6px; font-weight: normal; vertical-align: middle; }
+.zp-ctl-state .label-status { font-size: 90%; }
+
+/* Settings: several file buttons in one row */
+.zp-file-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Overview: links in the hero, "fix it" links, tip line */
+.zp-hero-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.zp-hero-links .btn { text-decoration: none; }
+.zp-fix { white-space: nowrap; font-size: .92em; }
+.zp-checks li.tip { opacity: .85; }
+.zp-checks li.tip::before { content: "?"; color: inherit; opacity: .6; }
+
+/* Overview: recent events */
+.zp-events-panel { margin-top: 12px; }
+.zp-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 6px;
+}
+.zp-panel-head .zp-panel-title { margin-bottom: 0; }
+.zp-panel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: .9em; }
+.zp-events {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: monospace;
+    font-size: 12px;
+    max-height: 260px;
+    overflow: auto;
+}
+.zp-events li {
+    display: flex;
+    gap: 10px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, .12);
+}
+.zp-events li:last-child { border-bottom: 0; }
+.zp-ev-time { flex: 0 0 auto; opacity: .6; }
+.zp-ev-text { min-width: 0; word-break: break-word; }
+.zp-events li.warn .zp-ev-text { color: #d9a400; }
+.zp-events li.err .zp-ev-text  { color: #e5484d; }
+
+/* Strategy page: preset picker */
+.zp-preset { display: flex; flex-direction: column; gap: 8px; }
+.zp-preset-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.zp-preset-row select { min-width: 220px; }
+
+/* Settings → Host lists: quick add + one row per list */
+.zp-qa {
+    padding: 12px 16px;
+    border: 1px solid rgba(128, 128, 128, .25);
+    border-radius: 8px;
+    background: rgba(128, 128, 128, .06);
+}
+.zp-qa-title { font-weight: 600; }
+.zp-qa .zp-quick-add { margin-top: 8px; }
+.zp-qa-msg:empty { display: none; }
+.zp-qa-msg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-left: 3px solid rgba(128, 128, 128, .5);
+    border-radius: 4px;
+    background: rgba(128, 128, 128, .08);
+}
+.zp-qa-msg.ok   { border-left-color: #2ea256; background: rgba(46, 162, 86, .1); }
+.zp-qa-msg.warn { border-left-color: #d9a400; background: rgba(217, 164, 0, .1); }
+.zp-qa-msg.err  { border-left-color: #e5484d; background: rgba(229, 72, 77, .1); }
+.zp-qa-msg > span { flex: 1 1 260px; }
+.zp-lists {
+    margin-top: 6px;
+    border: 1px solid rgba(128, 128, 128, .25);
+    border-radius: 8px;
+}
+.zp-list-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 12px;
+}
+.zp-list-row + .zp-list-row { border-top: 1px solid rgba(128, 128, 128, .18); }
+.zp-list-name { font-weight: 600; min-width: 0; }
+.zp-list-name small { display: block; font-weight: normal; opacity: .7; }
+.zp-list-count {
+    display: inline-block;
+    padding: 0 7px;
+    border-radius: 9px;
+    font-size: .8em;
+    font-weight: normal;
+    background: rgba(128, 128, 128, .2);
+}
+.zp-list-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    max-height: 3.6em;
+}
+.zp-chip {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: .85em;
+    background: rgba(128, 128, 128, .14);
+}
+.zp-list-row.empty .zp-list-name,
+.zp-list-row.empty .zp-list-preview { opacity: .55; }
+@media (max-width: 700px) {
+    .zp-list-row { grid-template-columns: 1fr auto; }
+    .zp-list-preview { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Host lists: custom lists */
+.zp-subhead-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.zp-subhead-tools .btn { font-weight: normal; }
+.zp-list-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.zp-list-use { margin-top: 2px; }
+.zp-list-use code {
+    display: block;
+    margin-top: 2px;
+    font-size: .95em;
+    overflow-wrap: anywhere;
+    user-select: all;   /* one click selects the whole line for copying */
+    cursor: text;
+}
+.zp-badge {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 9px;
+    font-size: .85em;
+    background: rgba(128, 128, 128, .2);
+}
+.zp-badge.on { background: rgba(46, 162, 86, .2); color: #2ea256; }
+.zp-list-row.new { background: rgba(46, 162, 86, .08); }
+.zp-rule {
+    margin: 6px 0;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: .9em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: rgba(128, 128, 128, .12);
 }

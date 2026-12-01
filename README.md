@@ -43,7 +43,18 @@ Build tự động bằng GitHub Actions (OpenWrt SDK):
 ## Differences from upstream / Khác biệt so với bản gốc
 
 - Build, release và updater trỏ về repo này thay vì repo gốc.
-- _(Cập nhật danh sách tùy chỉnh / tối ưu tại đây)_
+- Thêm chiến lược dựng sẵn `VN_Viettel` (LuCI: trang **Chiến lược** → **Áp dụng preset…**), dành cho mạng Viettel.
+- Danh sách mặc định: `zapret-hosts-user.txt` chứa tên miền Steam; bỏ các tên miền, file fake và mẫu issue dành riêng cho Nga.
+- Chiến lược mặc định (cài mới hoặc **Đặt lại cài đặt**) là `VN_Viettel`: chỉ đưa TCP 80/443 vào nfqws, mỗi kết nối 9 gói đầu (`TCP_PKT_OUT=9`); không đưa UDP/QUIC vào hàng đợi vì Steam không dùng QUIC.
+- `TCP_PKT_OUT` phải lớn hơn 0: đặt 0 thì không có rule TCP nào được tạo và Steam vẫn bị chặn.
+- Bản zapret2 của `VN_Viettel` được viết lại từ bản zapret1 đã kiểm chứng, với cùng cách tách gói; chưa chạy blockcheck riêng trên zapret2.
+- Giao diện LuCI được làm lại thành 4 trang:
+  - **Tổng quan**: chỉ để xem. Trạng thái, số liệu đọc từ `/proc` (gói qua nfqws, RAM, tải CPU), cấu hình đang chạy, mục "Cần chú ý" (ví dụ cổng được đưa vào hàng đợi mà chiến lược không dùng) kèm link sửa nhanh, và sự kiện gần đây lấy từ syslog.
+  - **Chiến lược**: áp dụng preset bằng `apply-strat.sh`, script này chỉ ghi tham số, cổng và số gói của preset và giữ nguyên các cài đặt khác. Ngoài ra sửa được tham số nfqws, cổng và số gói.
+  - **Cài đặt**: tab Điều khiển (khởi động/dừng, tự khởi động, chẩn đoán, cập nhật, đặt lại) cùng các tab cấu hình; mỗi cài đặt chỉ nằm ở một chỗ. Danh sách tên miền cần bỏ chặn ở tab Danh sách (dòng gợi ý ở Tổng quan mở thẳng tab này).
+  - **Xem nhật ký**: nhật ký chi tiết của nfqws.
+
+  Bản dịch tiếng Việt nằm ở `luci-app-zapret2/po/vi`, build thành gói `luci-i18n-zapret2-vi` (tự cài kèm khi cập nhật từ LuCI); chọn ngôn ngữ *Tiếng Việt* trong System → System → Language để dùng.
 
 ## Screenshots
 

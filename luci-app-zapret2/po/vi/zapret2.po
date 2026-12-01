@@ -1,0 +1,995 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Project-Id-Version: luci-app-zapret2\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. Menu
+msgid "Service"
+msgstr "Dịch vụ"
+
+msgid "Settings"
+msgstr "Cài đặt"
+
+msgid "Log Viewer"
+msgstr "Nhật ký"
+
+msgid "unknown version"
+msgstr "không rõ phiên bản"
+
+msgid "LuCI app version %s does not match the package version. Reinstall both packages."
+msgstr "Phiên bản giao diện LuCI %s không khớp với phiên bản gói. Hãy cài lại cả hai gói."
+
+msgid "Start at boot"
+msgstr "Tự khởi động"
+
+msgid "Strategy"
+msgstr "Chiến lược"
+
+msgid "Not set"
+msgstr "Chưa đặt"
+
+msgid "Custom"
+msgstr "Tùy chỉnh"
+
+msgid "Filter mode"
+msgstr "Chế độ lọc"
+
+msgid "All traffic"
+msgstr "Toàn bộ lưu lượng"
+
+msgid "IP list"
+msgstr "Danh sách IP"
+
+msgid "Host list"
+msgstr "Danh sách tên miền"
+
+msgid "Host list + AutoHostList"
+msgstr "Danh sách tên miền + AutoHostList"
+
+msgid "off"
+msgstr "tắt"
+
+msgid "Daemons: %d of %d working"
+msgstr "Tiến trình: %d/%d đang chạy"
+
+msgid "Unknown"
+msgstr "Không rõ"
+
+msgid "Enabled"
+msgstr "Đang bật"
+
+msgid "Disabled"
+msgstr "Đang tắt"
+
+msgid "Running"
+msgstr "Đang chạy"
+
+msgid "Starting"
+msgstr "Đang khởi động"
+
+msgid "Stopped"
+msgstr "Đã dừng"
+
+msgid "Error"
+msgstr "Lỗi"
+
+msgid "Updating"
+msgstr "Đang cập nhật"
+
+msgid "Start the service automatically when the router boots."
+msgstr "Tự chạy dịch vụ mỗi khi router khởi động."
+
+msgid "Check which sites open and whether DPI is detected."
+msgstr "Kiểm tra trang nào vào được và có phát hiện DPI hay không."
+
+msgid "Package"
+msgstr "Gói cài đặt"
+
+msgid "Check GitHub for a newer version and install it."
+msgstr "Kiểm tra phiên bản mới trên GitHub và cài đặt."
+
+msgid "Start"
+msgstr "Chạy"
+
+msgid "Restart"
+msgstr "Khởi động lại"
+
+msgid "Stop"
+msgstr "Dừng"
+
+msgid "Enable"
+msgstr "Bật"
+
+msgid "Disable"
+msgstr "Tắt"
+
+msgid "Reset settings"
+msgstr "Đặt lại cấu hình"
+
+msgid "Diagnostics"
+msgstr "Chẩn đoán"
+
+msgid "Upgrade…"
+msgstr "Cập nhật…"
+
+#. Reset dialog
+msgid "Reset settings to default"
+msgstr "Đặt lại cấu hình mặc định"
+
+msgid "current"
+msgstr "đang dùng"
+
+msgid "Your edited host lists and IP lists are replaced by the package defaults."
+msgstr "Các danh sách tên miền và IP bạn đã sửa sẽ bị thay bằng danh sách mặc định của gói."
+
+msgid "Clear the AutoHostList"
+msgstr "Xóa AutoHostList"
+
+msgid "Delete all domains collected automatically so far."
+msgstr "Xóa mọi tên miền đã được tự động thu thập."
+
+msgid "Cancel"
+msgstr "Hủy"
+
+msgid "You have unapplied changes"
+msgstr "Bạn có thay đổi chưa áp dụng"
+
+#. Settings page
+msgid "Changes take effect after \"Save & Apply\"; the service restarts automatically if it is running."
+msgstr "Thay đổi có hiệu lực sau khi bấm \"Lưu & Áp dụng\"; dịch vụ tự khởi động lại nếu đang chạy."
+
+msgid "General"
+msgstr "Chung"
+
+msgid "Enable %s"
+msgstr "Bật %s"
+
+msgid "Process IPv4"
+msgstr "Xử lý IPv4"
+
+msgid "Apply the bypass to IPv4 traffic."
+msgstr "Áp dụng vượt chặn cho lưu lượng IPv4."
+
+msgid "Process IPv6"
+msgstr "Xử lý IPv6"
+
+msgid "Turn on only if your connection has working IPv6."
+msgstr "Chỉ bật khi đường truyền của bạn có IPv6 hoạt động."
+
+msgid "Logging"
+msgstr "Nhật ký"
+
+msgid "Write daemon logs"
+msgstr "Ghi nhật ký tiến trình"
+
+msgid "Debug output of the daemons, shown on the \"Log Viewer\" page. Keep it off in normal use: it costs CPU and RAM."
+msgstr "Thông tin gỡ lỗi của các tiến trình, xem ở trang \"Nhật ký\". Nên tắt khi dùng bình thường vì tốn CPU và RAM."
+
+msgid "Maximum log size"
+msgstr "Dung lượng nhật ký tối đa"
+
+msgid "The log is stored in RAM (/tmp). It is trimmed when it grows past this size."
+msgstr "Nhật ký lưu trong RAM (/tmp) và được cắt bớt khi vượt quá dung lượng này."
+
+msgid "Please select maximum log size"
+msgstr "Hãy chọn dung lượng nhật ký tối đa"
+
+msgid "%s options"
+msgstr "Tham số %s"
+
+msgid "Command-line options of nfqws. Each \"--new\" starts a separate rule. Help:"
+msgstr "Tham số dòng lệnh của nfqws. Mỗi \"--new\" bắt đầu một quy tắc riêng. Hướng dẫn:"
+
+msgid "One option per line. Placeholders such as &lt;HOSTLIST&gt; are replaced by the package."
+msgstr "Mỗi dòng một tham số. Các biến như &lt;HOSTLIST&gt; sẽ được gói tự thay thế."
+
+msgid "Example"
+msgstr "Ví dụ"
+
+msgid "Edit"
+msgstr "Sửa"
+
+msgid "Which traffic goes to nfqws"
+msgstr "Lưu lượng nào được đưa vào nfqws"
+
+msgid "Only these destination ports are sent to nfqws. The domain filter inside the strategy is checked after that, so fewer ports and packets mean less CPU load for all devices."
+msgstr "Chỉ các cổng đích này được đưa vào nfqws; bộ lọc tên miền trong chiến lược được xét sau đó. Vì vậy càng ít cổng và ít gói thì CPU càng nhẹ cho mọi thiết bị."
+
+msgid "TCP ports"
+msgstr "Cổng TCP"
+
+msgid "Comma-separated ports or ranges, e.g. 80,443. Leave empty to not process TCP."
+msgstr "Các cổng hoặc dải cổng, cách nhau bằng dấu phẩy, ví dụ 80,443. Để trống nếu không xử lý TCP."
+
+msgid "UDP ports"
+msgstr "Cổng UDP"
+
+msgid "For QUIC (HTTP/3) use 443. Leave empty if the strategy has no UDP rule."
+msgstr "Dùng 443 cho QUIC (HTTP/3). Để trống nếu chiến lược không có quy tắc UDP."
+
+msgid "TCP packets out"
+msgstr "Số gói TCP gửi đi"
+
+msgid "How many first outgoing packets of each TCP connection go to nfqws. 0 creates no TCP rule at all, so nothing is bypassed."
+msgstr "Số gói gửi đi đầu tiên của mỗi kết nối TCP được đưa vào nfqws. Đặt 0 thì không có quy tắc TCP nào, tức là không vượt chặn được gì."
+
+msgid "TCP packets in"
+msgstr "Số gói TCP nhận về"
+
+msgid "First incoming packets per TCP connection. Needed only for AutoHostList and autottl; 0 otherwise."
+msgstr "Số gói nhận về đầu tiên của mỗi kết nối TCP. Chỉ cần cho AutoHostList và autottl; ngoài ra đặt 0."
+
+msgid "UDP packets out"
+msgstr "Số gói UDP gửi đi"
+
+msgid "How many first outgoing packets of each UDP flow go to nfqws."
+msgstr "Số gói gửi đi đầu tiên của mỗi luồng UDP được đưa vào nfqws."
+
+msgid "UDP packets in"
+msgstr "Số gói UDP nhận về"
+
+msgid "First incoming packets per UDP flow. Usually 0."
+msgstr "Số gói nhận về đầu tiên của mỗi luồng UDP. Thường để 0."
+
+msgid "Enter at least one port"
+msgstr "Hãy nhập ít nhất một cổng"
+
+msgid "Use ports or ranges separated by commas, e.g. 80,443 or 50000-50100"
+msgstr "Nhập cổng hoặc dải cổng cách nhau bằng dấu phẩy, ví dụ 80,443 hoặc 50000-50100"
+
+msgid "Invalid port or range: %s"
+msgstr "Cổng hoặc dải cổng không hợp lệ: %s"
+
+msgid "Use a hexadecimal mark, e.g. 0x40000000"
+msgstr "Nhập mark dạng thập lục phân, ví dụ 0x40000000"
+
+#. Host lists
+msgid "Host lists"
+msgstr "Danh sách"
+
+msgid "Domains to bypass"
+msgstr "Tên miền cần vượt chặn"
+
+msgid "Used as &lt;HOSTLIST&gt; in the strategy."
+msgstr "Được dùng làm &lt;HOSTLIST&gt; trong chiến lược."
+
+msgid "One domain per line. A domain also covers its subdomains."
+msgstr "Mỗi dòng một tên miền. Tên miền bao gồm cả các tên miền con của nó."
+
+msgid "Examples:"
+msgstr "Ví dụ:"
+
+msgid "Domains never to touch"
+msgstr "Tên miền không bao giờ xử lý"
+
+msgid "Google domains"
+msgstr "Tên miền Google"
+
+msgid "One IP address or subnet per line."
+msgstr "Mỗi dòng một địa chỉ IP hoặc dải mạng."
+
+msgid "IP addresses to bypass"
+msgstr "Địa chỉ IP cần vượt chặn"
+
+msgid "IP addresses never to touch"
+msgstr "Địa chỉ IP không bao giờ xử lý"
+
+msgid "Built-in excluded IP addresses"
+msgstr "Địa chỉ IP loại trừ có sẵn"
+
+msgid "Custom lists"
+msgstr "Danh sách tùy chỉnh"
+
+#. AutoHostList
+msgid "AutoHostList"
+msgstr "AutoHostList"
+
+msgid "Use AutoHostList"
+msgstr "Dùng AutoHostList"
+
+msgid "Incoming max. sequence"
+msgstr "Sequence nhận tối đa"
+
+msgid "Retransmission max. sequence"
+msgstr "Sequence truyền lại tối đa"
+
+msgid "Retransmission reset"
+msgstr "Đặt lại truyền lại"
+
+msgid "Retransmission threshold"
+msgstr "Ngưỡng truyền lại"
+
+msgid "Retransmissions in one connection that count as a failure."
+msgstr "Số lần truyền lại trong một kết nối thì tính là thất bại."
+
+msgid "Failure threshold"
+msgstr "Ngưỡng thất bại"
+
+msgid "Failures needed before a domain is added."
+msgstr "Số lần thất bại trước khi tên miền được thêm vào."
+
+msgid "Failure window (seconds)"
+msgstr "Khoảng thời gian tính thất bại (giây)"
+
+msgid "The failures must happen within this time."
+msgstr "Các lần thất bại phải xảy ra trong khoảng thời gian này."
+
+msgid "Auto host list"
+msgstr "Danh sách tự động"
+
+msgid "Domains added automatically. You can remove wrong entries here."
+msgstr "Các tên miền được thêm tự động. Có thể xóa mục sai tại đây."
+
+msgid "Debug log"
+msgstr "Nhật ký gỡ lỗi"
+
+msgid "Record why each domain was added."
+msgstr "Ghi lại lý do từng tên miền được thêm vào."
+
+#. Advanced
+msgid "Advanced"
+msgstr "Nâng cao"
+
+msgid "Firewall integration"
+msgstr "Tích hợp tường lửa"
+
+msgid "Change these only if you know why. The defaults suit most routers."
+msgstr "Chỉ thay đổi khi bạn hiểu rõ lý do. Giá trị mặc định phù hợp với hầu hết router."
+
+msgid "Firewall type"
+msgstr "Loại tường lửa"
+
+msgid "Process after NAT"
+msgstr "Xử lý sau NAT"
+
+msgid "Queue packets after NAT (POSTNAT). Recommended with nftables."
+msgstr "Đưa gói vào hàng đợi sau NAT (POSTNAT). Nên bật khi dùng nftables."
+
+msgid "Flow offloading"
+msgstr "Flow offloading"
+
+msgid "none: zapret turns offloading off. donttouch: leave the firewall setting as it is. software/hardware: turn offloading on, while the first packets zapret needs still go to nfqws."
+msgstr "none: zapret tắt offloading. donttouch: giữ nguyên cài đặt của tường lửa. software/hardware: bật offloading, nhưng các gói đầu mà zapret cần vẫn đi qua nfqws."
+
+msgid "Create firewall rules at start"
+msgstr "Tạo quy tắc tường lửa khi khởi động"
+
+msgid "Let the init script add the nftables rules (INIT_APPLY_FW)."
+msgstr "Để script khởi động tự thêm các quy tắc nftables (INIT_APPLY_FW)."
+
+msgid "Drop \"TTL exceeded\" replies"
+msgstr "Chặn phản hồi \"TTL exceeded\""
+
+msgid "Hide ICMP errors caused by fake packets with a low TTL, so apps do not see connection errors."
+msgstr "Ẩn lỗi ICMP do gói giả có TTL thấp gây ra, để ứng dụng không báo lỗi kết nối."
+
+msgid "Daemon user"
+msgstr "Tài khoản chạy tiến trình"
+
+msgid "System account the daemons run as."
+msgstr "Tài khoản hệ thống mà các tiến trình chạy dưới quyền."
+
+msgid "Packet marks"
+msgstr "Đánh dấu gói (mark)"
+
+msgid "Desync mark"
+msgstr "Mark desync"
+
+msgid "Mark that nfqws puts on its own packets so they are not queued again."
+msgstr "Mark mà nfqws gắn vào gói do nó tạo ra để gói không bị đưa vào hàng đợi lần nữa."
+
+msgid "Desync mark after NAT"
+msgstr "Mark desync sau NAT"
+
+msgid "Mark for packets queued after NAT."
+msgstr "Mark cho các gói được đưa vào hàng đợi sau NAT."
+
+msgid "Filter mark"
+msgstr "Mark lọc"
+
+msgid "Process only packets that carry this mark. Leave empty to process all traffic."
+msgstr "Chỉ xử lý các gói mang mark này. Để trống để xử lý toàn bộ lưu lượng."
+
+msgid "Keepalive ports"
+msgstr "Cổng keepalive"
+
+msgid "Ports whose packets all go to nfqws, not only the first ones. 0 or empty turns it off. Heavy on CPU."
+msgstr "Mọi gói của các cổng này đều đi qua nfqws, không chỉ các gói đầu. Đặt 0 hoặc để trống để tắt. Rất tốn CPU."
+
+msgid "TCP keepalive ports"
+msgstr "Cổng keepalive TCP"
+
+msgid "UDP keepalive ports"
+msgstr "Cổng keepalive UDP"
+
+#. custom.d
+msgid "Use custom.d scripts"
+msgstr "Dùng script custom.d"
+
+msgid "Shell scripts run by the init script, for example to add extra firewall rules."
+msgstr "Các script shell được script khởi động chạy, ví dụ để thêm quy tắc tường lửa."
+
+msgid "Scripts"
+msgstr "Script"
+
+#. File editor
+msgid "Dismiss"
+msgstr "Đóng"
+
+msgid "Save"
+msgstr "Lưu"
+
+msgid "Loading"
+msgstr "Đang tải"
+
+msgid "Contents have been saved."
+msgstr "Đã lưu nội dung."
+
+msgid "Unable to save the contents"
+msgstr "Không lưu được nội dung"
+
+msgid "Unable to read the contents"
+msgstr "Không đọc được nội dung"
+
+msgid "text cannot contain quotes!"
+msgstr "nội dung không được chứa dấu nháy kép!"
+
+#. Log viewer
+msgid "Logs refresh every second. They live in RAM and are cleared on reboot."
+msgstr "Nhật ký cập nhật mỗi giây, lưu trong RAM và bị xóa khi khởi động lại."
+
+msgid "No log files found."
+msgstr "Không có file nhật ký."
+
+msgid "Logging is turned off: enable \"Write daemon logs\" in Settings → General, then restart the service."
+msgstr "Nhật ký đang tắt: bật \"Ghi nhật ký tiến trình\" ở Cài đặt → Chung, rồi khởi động lại dịch vụ."
+
+msgid "Open settings"
+msgstr "Mở cài đặt"
+
+msgid "Unable to get log files"
+msgstr "Không lấy được file nhật ký"
+
+msgctxt "scroll to bottom (the tail) of the log file"
+msgid "Scroll to tail"
+msgstr "Xuống cuối"
+
+msgctxt "scroll to top (the head) of the log file"
+msgid "Scroll to head"
+msgstr "Lên đầu"
+
+#. Diagnostics
+msgid "Sites check: opens a list of test sites through the router and reports which ones fail."
+msgstr "Kiểm tra trang web: mở một danh sách trang thử qua router và báo trang nào lỗi."
+
+msgid "DPI check: runs the TCP 16-20 test by hyperion-cs/dpi-checkers."
+msgstr "Kiểm tra DPI: chạy bài thử TCP 16-20 của hyperion-cs/dpi-checkers."
+
+msgid "Both test lists were made for Russian ISPs, so on other networks the results are only a rough guide."
+msgstr "Cả hai bộ thử được viết cho nhà mạng Nga, nên trên mạng khác kết quả chỉ mang tính tham khảo."
+
+msgid "Resolve domains via"
+msgstr "Phân giải tên miền qua"
+
+msgid "Router default"
+msgstr "Mặc định của router"
+
+msgid "Sites check"
+msgstr "Kiểm tra trang web"
+
+msgid "DPI check"
+msgstr "Kiểm tra DPI"
+
+msgid "Close"
+msgstr "Đóng"
+
+#. Updater
+msgid "Check for upgrades and installation"
+msgstr "Kiểm tra và cài đặt bản cập nhật"
+
+msgid "Packages are downloaded from the GitHub releases of this fork."
+msgstr "Gói được tải từ trang phát hành GitHub của bản fork này."
+
+msgid "Stable releases only"
+msgstr "Chỉ bản ổn định"
+
+msgid "Skip pre-release (test) builds."
+msgstr "Bỏ qua các bản thử nghiệm (pre-release)."
+
+msgid "Reinstall even if up to date"
+msgstr "Cài lại dù đã là bản mới nhất"
+
+msgid "Install the packages again although the version is the same."
+msgstr "Cài lại các gói dù phiên bản giống nhau."
+
+msgid "Check"
+msgstr "Kiểm tra"
+
+msgid "Install"
+msgstr "Cài đặt"
+
+msgid "Reinstall"
+msgstr "Cài lại"
+
+msgid "Checking for updates..."
+msgstr "Đang kiểm tra bản cập nhật..."
+
+msgid "Install updates..."
+msgstr "Đang cài bản cập nhật..."
+
+#. Errors
+msgid "Command failed"
+msgstr "Lệnh thất bại"
+
+msgid "Failed to get %s init status: %s"
+msgstr "Không lấy được trạng thái khởi động của %s: %s"
+
+msgid "Failed to get %s service info: %s"
+msgstr "Không lấy được thông tin dịch vụ %s: %s"
+
+msgid "Failed to get strat list: %s"
+msgstr "Không lấy được danh sách chiến lược: %s"
+
+msgid "Service action failed \"%s %s\": %s"
+msgstr "Thao tác dịch vụ thất bại \"%s %s\": %s"
+
+msgid "Unable to enumerate installed packages"
+msgstr "Không liệt kê được các gói đã cài"
+
+msgid "Unable to enumerate installed packages."
+msgstr "Không liệt kê được các gói đã cài."
+
+msgid "Unable to execute or read contents"
+msgstr "Không chạy hoặc đọc được nội dung"
+
+msgid "Unable to read process list"
+msgstr "Không đọc được danh sách tiến trình"
+
+msgid "Unable to read the service info"
+msgstr "Không đọc được thông tin dịch vụ"
+
+msgid "Unable to run restore-def-cfg.sh script."
+msgstr "Không chạy được script restore-def-cfg.sh."
+
+msgid "Unable to run service action"
+msgstr "Không thực hiện được thao tác dịch vụ"
+
+msgid "Unable to run sync_config.sh script."
+msgstr "Không chạy được script sync_config.sh."
+
+#. List editor
+msgid "Entries: %d"
+msgstr "Số mục: %d"
+
+msgid "Duplicates: %d"
+msgstr "Trùng: %d"
+
+msgid "Check lines: %s"
+msgstr "Cần kiểm tra dòng: %s"
+
+msgid "Added: %s"
+msgstr "Đã thêm: %s"
+
+msgid "Already in the list: %s"
+msgstr "Đã có sẵn: %s"
+
+msgid "Not valid: %s"
+msgstr "Không hợp lệ: %s"
+
+msgid "Removed duplicates: %d, fixed entries: %d"
+msgstr "Đã xoá %d mục trùng, sửa %d mục"
+
+msgid "Nothing to tidy."
+msgstr "Danh sách đã gọn."
+
+msgid "IP address or subnet, e.g. 34.217.90.52 or 128.199.0.0/16"
+msgstr "Địa chỉ IP hoặc dải mạng, ví dụ 34.217.90.52 hoặc 128.199.0.0/16"
+
+msgid "Paste a link or a domain, e.g. https://store.steampowered.com/app/730"
+msgstr "Dán link hoặc tên miền, ví dụ https://store.steampowered.com/app/730"
+
+msgid "Add"
+msgstr "Thêm"
+
+msgid "The domain is taken from the link and \"www.\" is dropped. A domain also covers its subdomains."
+msgstr "Tên miền được lấy từ link và bỏ \"www.\". Một tên miền bao gồm cả các tên miền con."
+
+msgid "Tidy up"
+msgstr "Dọn danh sách"
+
+msgid "Save and restart"
+msgstr "Lưu và khởi động lại"
+
+msgid "Contents have been saved. The service was restarted."
+msgstr "Đã lưu nội dung và khởi động lại dịch vụ."
+
+#. Service page dashboard
+msgid "Bypassing DPI"
+msgstr "Đang bỏ chặn DPI"
+
+msgid "Running for %s"
+msgstr "Đã chạy %s"
+
+msgid "%d d %d h"
+msgstr "%d ngày %d giờ"
+
+msgid "%d h %d min"
+msgstr "%d giờ %d phút"
+
+msgid "%d min"
+msgstr "%d phút"
+
+msgid "%d s"
+msgstr "%d giây"
+
+msgid "Packets through nfqws"
+msgstr "Gói qua nfqws"
+
+msgid "%s packets/s"
+msgstr "%s gói/giây"
+
+msgid "dropped: %s"
+msgstr "bị bỏ: %s"
+
+msgid "The service is not running."
+msgstr "Dịch vụ đang không chạy."
+
+msgid "Domains"
+msgstr "Tên miền"
+
+msgid "in your bypass list"
+msgstr "trong danh sách bỏ chặn"
+
+msgid "+ %d added automatically"
+msgstr "+ %d tự động thêm"
+
+msgid "nfqws memory"
+msgstr "RAM của nfqws"
+
+msgid "Router: %s free of %s"
+msgstr "Router: trống %s / %s"
+
+msgid "Router load"
+msgstr "Tải router"
+
+msgid "1 / 5 / 15 min: %s"
+msgstr "1 / 5 / 15 phút: %s"
+
+msgid "Running configuration"
+msgstr "Cấu hình đang chạy"
+
+msgid "Packets per connection"
+msgstr "Gói mỗi kết nối"
+
+msgid "first %s TCP / %s UDP"
+msgstr "%s gói TCP / %s gói UDP đầu tiên"
+
+msgid "Protocols"
+msgstr "Giao thức"
+
+msgid "Firewall"
+msgstr "Firewall"
+
+msgid "Version"
+msgstr "Phiên bản"
+
+msgid "Worth a look"
+msgstr "Cần chú ý"
+
+msgid "Everything looks fine."
+msgstr "Mọi thứ đều ổn."
+
+msgid "No TCP port is queued (empty port list or 0 packets), so HTTP/HTTPS is not bypassed."
+msgstr "Không có cổng TCP nào được đưa vào hàng đợi (danh sách cổng trống hoặc 0 gói), nên HTTP/HTTPS không được bỏ chặn."
+
+msgid "TCP ports %s are queued but no rule of the strategy uses them. Remove them to save CPU."
+msgstr "Cổng TCP %s được đưa vào hàng đợi nhưng không luật nào của chiến lược dùng tới. Bỏ chúng đi để đỡ tốn CPU."
+
+msgid "UDP ports %s are queued but no rule of the strategy uses them. Remove them to save CPU."
+msgstr "Cổng UDP %s được đưa vào hàng đợi nhưng không luật nào của chiến lược dùng tới. Bỏ chúng đi để đỡ tốn CPU."
+
+msgid "%s packets were dropped in the queue: the router could not keep up."
+msgstr "%s gói bị bỏ trong hàng đợi: router xử lý không kịp."
+
+msgid "The router has little free RAM left (%s)."
+msgstr "Router còn rất ít RAM trống (%s)."
+
+msgid "Daemon logging is on. Turn it off when you are done: it costs CPU and RAM."
+msgstr "Nhật ký tiến trình đang bật. Tắt khi xem xong: nó tốn CPU và RAM."
+
+msgid "The service does not start at boot."
+msgstr "Dịch vụ không tự chạy khi router khởi động."
+
+#. Menu: overview page
+msgid "Overview"
+msgstr "Tổng quan"
+
+#. Overview page
+msgid "Recent events"
+msgstr "Sự kiện gần đây"
+
+msgid "Refresh"
+msgstr "Làm mới"
+
+msgid "Daemon log"
+msgstr "Nhật ký nfqws"
+
+msgid "Detailed nfqws log: turn on \"Write daemon logs\" in Settings."
+msgstr "Nhật ký chi tiết của nfqws: bật \"Ghi nhật ký tiến trình\" trong Cài đặt."
+
+msgid "The system log could not be read."
+msgstr "Không đọc được nhật ký hệ thống."
+
+msgid "No zapret events in the system log yet."
+msgstr "Chưa có sự kiện nào của zapret trong nhật ký hệ thống."
+
+msgid "No strategy is set. Pick a preset on the Strategy page."
+msgstr "Chưa đặt chiến lược. Chọn một preset ở trang Chiến lược."
+
+msgid "Open Strategy"
+msgstr "Mở Chiến lược"
+
+msgid "Open Settings"
+msgstr "Mở Cài đặt"
+
+msgid "A site still does not open? Add it to the bypass list."
+msgstr "Trang nào vẫn chưa vào được? Thêm vào danh sách bỏ chặn."
+
+#. Settings: Control tab
+msgid "Control"
+msgstr "Điều khiển"
+
+msgid "Start, restart or stop the DPI bypass daemons."
+msgstr "Khởi động, khởi động lại hoặc dừng tiến trình bỏ chặn DPI."
+
+msgid "The service was started."
+msgstr "Đã khởi động dịch vụ."
+
+msgid "The service was restarted."
+msgstr "Đã khởi động lại dịch vụ."
+
+msgid "The service was stopped."
+msgstr "Đã dừng dịch vụ."
+
+msgid "Autostart is on."
+msgstr "Đã bật tự khởi động."
+
+msgid "Autostart is off."
+msgstr "Đã tắt tự khởi động."
+
+msgid "You have unapplied changes. Use \"Save & Apply\" first."
+msgstr "Bạn có thay đổi chưa áp dụng. Hãy bấm \"Lưu & Áp dụng\" trước."
+
+msgid "Reset to defaults"
+msgstr "Khôi phục mặc định"
+
+msgid "Recreate the configuration from the package defaults."
+msgstr "Tạo lại cấu hình từ mặc định của gói."
+
+msgid "Reset settings…"
+msgstr "Đặt lại cài đặt…"
+
+msgid "Applying…"
+msgstr "Đang áp dụng…"
+
+#. Strategy page
+msgid "How nfqws changes the traffic: the preset or your own options, and which ports and packets it gets."
+msgstr "Cách nfqws xử lý lưu lượng: preset hoặc tham số của bạn, và những cổng, gói nào được gửi tới nó."
+
+msgid "Preset strategies"
+msgstr "Chiến lược có sẵn"
+
+msgid "Presets are ready-made option sets. For Viettel, choose VN_Viettel."
+msgstr "Preset là bộ tham số làm sẵn. Dùng mạng Viettel thì chọn VN_Viettel."
+
+msgid "Current strategy: %s"
+msgstr "Chiến lược hiện tại: %s"
+
+msgid "No strategy is set."
+msgstr "Chưa đặt chiến lược."
+
+msgid "Apply preset…"
+msgstr "Áp dụng preset…"
+
+msgid "Apply strategy"
+msgstr "Áp dụng chiến lược"
+
+msgid "The %s options, TCP/UDP ports and packet counts are replaced by the preset %s."
+msgstr "Tham số %s, cổng TCP/UDP và số gói sẽ được thay bằng preset %s."
+
+msgid "Host lists, AutoHostList, logging and the other settings stay as they are."
+msgstr "Danh sách tên miền, AutoHostList, nhật ký và các cài đặt khác giữ nguyên."
+
+msgid "The service restarts afterwards."
+msgstr "Dịch vụ sẽ khởi động lại sau đó."
+
+msgid "Apply"
+msgstr "Áp dụng"
+
+msgid "Unable to apply the strategy: %s"
+msgstr "Không áp dụng được chiến lược: %s"
+
+msgid "Edit options"
+msgstr "Sửa tham số"
+
+msgid "Editing the options by hand turns the strategy into \"Custom\"."
+msgstr "Sửa tham số bằng tay sẽ biến chiến lược thành \"Tùy chỉnh\"."
+
+#. Settings without duplicates
+msgid "Also restore host and IP lists"
+msgstr "Khôi phục cả danh sách tên miền và IP"
+
+msgid "All settings go back to the package defaults, including the default strategy. Start at boot is kept."
+msgstr "Mọi cài đặt trở về mặc định của gói, kể cả chiến lược mặc định. Tự khởi động được giữ nguyên."
+
+msgid "This cannot be undone. To only switch the strategy, use the Strategy page."
+msgstr "Không hoàn tác được. Nếu chỉ muốn đổi chiến lược, hãy dùng trang Chiến lược."
+
+msgid "Run diagnostics…"
+msgstr "Chạy chẩn đoán…"
+
+msgid "Domains whose connections keep failing are added to the auto list and bypassed from then on."
+msgstr "Tên miền có kết nối thất bại liên tục sẽ được thêm vào danh sách tự động và được bỏ chặn từ đó."
+
+msgid "\"TCP packets in\" is 0 on the Strategy page, so AutoHostList sees no failures and adds nothing."
+msgstr "\"Số gói TCP đi vào\" ở trang Chiến lược đang là 0, nên AutoHostList không thấy kết nối thất bại nào và không thêm được gì."
+
+msgid "Edit list"
+msgstr "Sửa danh sách"
+
+msgid "View debug log"
+msgstr "Xem nhật ký gỡ lỗi"
+
+msgid "Run the nfqws daemon that alters outgoing packets so the ISP cannot read the domain name. Off means the service runs but bypasses nothing."
+msgstr "Chạy tiến trình nfqws sửa gói tin đi ra để nhà mạng không đọc được tên miền. Tắt thì dịch vụ vẫn chạy nhưng không bỏ chặn gì."
+
+msgid "Run in order of their number."
+msgstr "Chạy theo thứ tự số."
+
+msgid "Open host lists"
+msgstr "Mở Danh sách"
+
+msgid "NFQWS is turned off in Settings → Advanced, so nothing is bypassed."
+msgstr "NFQWS đang tắt trong Cài đặt → Nâng cao, nên không có gì được bỏ chặn."
+
+msgid "AutoHostList is on but \"TCP packets in\" is 0, so it never sees a failure and adds nothing."
+msgstr "AutoHostList đang bật nhưng \"Số gói TCP đi vào\" là 0, nên nó không thấy kết nối thất bại và không thêm được gì."
+
+#. Host lists tab
+msgid "Always skipped, even if they match another list."
+msgstr "Luôn bị bỏ qua, kể cả khi khớp danh sách khác."
+
+msgid "Used only by the presets made for Russia; VN_Viettel does not use it."
+msgstr "Chỉ các preset làm cho mạng Nga dùng danh sách này; VN_Viettel không dùng."
+
+msgid "IP addresses"
+msgstr "Địa chỉ IP"
+
+msgid "Shipped with the package. Put your own entries in the list above."
+msgstr "Đi kèm gói. Mục của bạn nên đặt ở danh sách bên trên."
+
+msgid "Custom list #%d"
+msgstr "Danh sách tùy chỉnh #%d"
+
+msgid "%d entries"
+msgstr "%d mục"
+
+msgid "empty"
+msgstr "trống"
+
+msgid "Restart to apply"
+msgstr "Khởi động lại để áp dụng"
+
+msgid "Undone."
+msgstr "Đã hoàn tác."
+
+msgid "Undo"
+msgstr "Hoàn tác"
+
+msgid "Add a blocked site"
+msgstr "Thêm trang bị chặn"
+
+msgid "Saved to \"Domains to bypass\" right away. Several links at once are fine; \"www.\" is dropped and a domain also covers its subdomains."
+msgstr "Lưu ngay vào \"Tên miền cần bỏ chặn\". Có thể dán nhiều link một lần; \"www.\" được bỏ đi và một tên miền bao gồm cả tên miền con."
+
+#. Custom lists
+msgid "e.g. Games"
+msgstr "ví dụ: Trò chơi"
+
+msgid "Enter a name."
+msgstr "Hãy nhập tên."
+
+msgid "A list with this name already exists."
+msgstr "Đã có danh sách cùng tên."
+
+msgid "Rename"
+msgstr "Đổi tên"
+
+msgid "Create"
+msgstr "Tạo"
+
+msgid "Name"
+msgstr "Tên"
+
+msgid "Only the name changes; the file stays the same, so the strategy keeps working."
+msgstr "Chỉ đổi tên hiển thị; file giữ nguyên nên chiến lược vẫn chạy bình thường."
+
+msgid "Contains"
+msgstr "Chứa"
+
+msgid "New list"
+msgstr "Danh sách mới"
+
+msgid "Rename list"
+msgstr "Đổi tên danh sách"
+
+msgid "Delete the list \"%s\" and its file?"
+msgstr "Xoá danh sách \"%s\" và file của nó?"
+
+msgid "This cannot be undone."
+msgstr "Không hoàn tác được."
+
+msgid "Delete"
+msgstr "Xoá"
+
+msgid "Delete list"
+msgstr "Xoá danh sách"
+
+msgid "used by the strategy"
+msgstr "đang dùng trong chiến lược"
+
+msgid "not in the strategy"
+msgstr "chưa dùng trong chiến lược"
+
+msgid "New list…"
+msgstr "Thêm danh sách…"
+
+msgid "Your own lists for sites that need their own rules. A list does nothing until \"Use in strategy…\" puts it in the strategy."
+msgstr "Danh sách riêng cho những trang cần luật riêng. Danh sách chưa có tác dụng cho tới khi bấm \"Dùng trong chiến lược…\"."
+
+#. Custom list in the strategy
+msgid "The strategy uses this file. Use \"Remove from strategy…\" first, otherwise nfqws fails to start."
+msgstr "Chiến lược đang dùng file này. Hãy bấm \"Bỏ khỏi chiến lược…\" trước, nếu không nfqws sẽ không khởi động được."
+
+msgid "Use in strategy"
+msgstr "Dùng trong chiến lược"
+
+msgid "The strategy has no rule with &lt;HOSTLIST&gt; to copy, so the rule has to be written by hand on the Strategy page, for example:"
+msgstr "Chiến lược không có luật nào dùng &lt;HOSTLIST&gt; để sao chép, nên cần tự viết luật ở trang Chiến lược, ví dụ:"
+
+msgid "These rules are added to the end of the strategy. They treat \"%s\" the same way as your bypass list:"
+msgstr "Các luật sau được thêm vào cuối chiến lược. Chúng xử lý \"%s\" giống hệt danh sách bỏ chặn của bạn:"
+
+msgid "Applying a preset on the Strategy page later replaces all options, and these rules with them."
+msgstr "Nếu sau này áp dụng một preset ở trang Chiến lược, toàn bộ tham số bị thay thế và các luật này cũng mất."
+
+msgid "The service restarts after applying."
+msgstr "Dịch vụ sẽ khởi động lại sau khi áp dụng."
+
+msgid "Add and apply"
+msgstr "Thêm và áp dụng"
+
+msgid "%d rules that use only this list are removed."
+msgstr "%d luật chỉ dùng danh sách này sẽ bị xoá."
+
+msgid "Rules that also use other lists keep working without it."
+msgstr "Luật dùng chung với danh sách khác vẫn chạy, chỉ bỏ danh sách này ra."
+
+msgid "Remove from strategy"
+msgstr "Bỏ khỏi chiến lược"
+
+msgid "Stop using \"%s\" in the strategy? The list and its entries stay."
+msgstr "Thôi dùng \"%s\" trong chiến lược? Danh sách và các mục bên trong vẫn được giữ."
+
+msgid "Remove and apply"
+msgstr "Bỏ và áp dụng"
+
+msgid "Remove from strategy…"
+msgstr "Bỏ khỏi chiến lược…"
+
+msgid "Use in strategy…"
+msgstr "Dùng trong chiến lược…"

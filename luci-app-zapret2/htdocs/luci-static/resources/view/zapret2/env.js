@@ -10,6 +10,7 @@ return baseclass.extend({
     syncCfgPath       : '/opt/zapret2/sync_config.sh',
     defCfgPath        : '/opt/zapret2/def-cfg.sh',
     defaultCfgPath    : '/opt/zapret2/restore-def-cfg.sh',
+    applyStratPath    : '/opt/zapret2/apply-strat.sh',
 
     hostsGoogleFN     : '/opt/zapret2/ipset/zapret-hosts-google.txt',
     hostsUserFN       : '/opt/zapret2/ipset/zapret-hosts-user.txt',
@@ -17,7 +18,6 @@ return baseclass.extend({
     iplstExcludeFN    : '/opt/zapret2/ipset/zapret-ip-exclude.txt',
     iplstUserFN       : '/opt/zapret2/ipset/zapret-ip-user.txt',
     iplstUserExcludeFN: '/opt/zapret2/ipset/zapret-ip-user-exclude.txt',
-    custFileMax       : 4,
     custFileTemplate  : '/opt/zapret2/ipset/cust%s.txt',
     customdPrefixList : [ 10, 20, 50, 60, 90 ] ,
     customdFileFormat : '/opt/zapret2/init.d/openwrt/custom.d/%s-script.sh',

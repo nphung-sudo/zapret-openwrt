@@ -278,13 +278,38 @@ function set_cfg_nfqws_strat
 			commit $cfgname
 		EOF
 	fi
+	if [ "$strat" = "VN_Viettel" ]; then
+		# Vietnam / Viettel: SNI/Host DPI is bypassed by a plain TCP split (verified with blockcheck on zapret1)
+		# TCP only: Steam does not use QUIC; an empty UDP port list keeps all QUIC traffic out of the queue
+		# TCP_PKT_OUT=9 is the value verified on the router with zapret1 (must be > 0)
+		uci batch <<-EOF
+			set $cfgname.config.NFQWS2_PORTS_TCP='80,443'
+			set $cfgname.config.NFQWS2_PORTS_UDP='$TAB'
+			set $cfgname.config.NFQWS2_TCP_PKT_OUT='9'
+			set $cfgname.config.NFQWS2_OPT="
+				--comment=Strategy__$strat
+
+				--filter-tcp=80
+				--filter-l7=http <HOSTLIST>
+				--payload=http_req
+				--lua-desync=multisplit:pos=midsld
+
+				--new
+				--filter-tcp=443
+				--filter-l7=tls <HOSTLIST>
+				--payload=tls_client_hello
+				--lua-desync=multisplit:pos=2
+			"
+			commit $cfgname
+		EOF
+	fi
 	return 0
 }
 
 function set_cfg_default_values
 {
 	local opt_flags=${1:--}
-	local opt_strat=${2:-default}
+	local opt_strat=${2:-VN_Viettel}
 	local cfgname=${3:-$ZAPRET_CFG_NAME}
 
 	if ! echo "$opt_flags" | grep -q "(skip_base)"; then
